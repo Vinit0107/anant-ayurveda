@@ -1,14 +1,14 @@
 {
-  "subheading": "ANCIENT WISDOM FOR MODERN LIFE",
-  "heading": "Revitalize Your",
-  "headingItalic": "Inner Harmony",
-  "description": "Discover the power of nature through our ethically sourced, premium Ayurvedic formulations designed to restore balance to your Mind, Body, and Spirit.",
+  "subheading": "TRADITIONAL INSPIRATION FOR EVERYDAY CARE",
+  "heading": "Care Inspired by",
+  "headingItalic": "Ayurvedic Tradition",
+  "description": "Explore products inspired by traditional Ayurvedic practices and made for everyday personal care.",
   "primaryButton": {
     "text": "SHOP COLLECTION",
     "href": "#products"
   },
   "secondaryButton": {
     "text": "OUR STORY",
-    "href": "#about"
+    "href": "/about"
   }
 }

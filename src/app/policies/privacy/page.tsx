@@ -1,43 +1,53 @@
-export default function PrivacyPolicy() {
+import type { Metadata } from 'next';
+import PolicyPage from '@/components/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy | Anant Ayurveda',
+  description: 'Privacy information for Anant Ayurveda.',
+};
+
+export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-[#0C0C0C] text-white pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto prose prose-invert prose-green">
-        <h1 className="text-3xl md:text-5xl font-playfair font-bold text-[#1B7A53] mb-8">Privacy Policy</h1>
-        <p className="text-gray-400 mb-8">Last updated: June 2026</p>
-        
-        <div className="space-y-6 text-gray-300">
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">1. Information We Collect</h2>
-            <p>We collect information that you provide directly to us when you create an account, make a purchase, or communicate with us. This includes:</p>
-            <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li>Name and contact data (Email address, Phone number)</li>
-              <li>Shipping and billing address</li>
-              <li>Payment information (processed securely by Razorpay)</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">2. How We Use Your Information</h2>
-            <p>We use the information we collect to:</p>
-            <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li>Process your transactions and deliver your orders</li>
-              <li>Send you order confirmations and tracking updates</li>
-              <li>Communicate with you about products, services, and promotional offers</li>
-              <li>Protect against fraudulent transactions</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">3. Data Security</h2>
-            <p>We have implemented strict security measures to protect your personal data. We use HTTPS encryption across our entire website. All payment transactions are processed through Razorpay's PCI-DSS compliant gateway and your raw credit card data never touches our servers.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">4. Third-Party Services</h2>
-            <p>We may share your data with trusted third parties to facilitate our services, such as shipping carriers (to deliver your products) and payment processors (to handle your transactions securely).</p>
-          </section>
-        </div>
-      </div>
-    </main>
+    <PolicyPage
+      title="Privacy Policy"
+      sections={[
+        {
+          heading: "Who we are",
+          paragraphs: ["This website is operated by Anant Naturals (Kutir Udyog), selling personal-care products under the Anant Ayurveda brand, at 1 Silver Link, Hill Drive, Bhavnagar-364001, Gujarat, India."],
+        },
+        {
+          heading: "Information we collect",
+          paragraphs: ["When you create an account, place an order, or contact us, we collect information such as your name, email address, phone number, delivery address, order details, and messages you send us. Payment is processed by Razorpay; we do not collect or store your full card, UPI, or bank credentials on this website. We may also collect basic technical information such as device and browser type and pages visited, through cookies or analytics, to keep the site working and understand usage."],
+        },
+        {
+          heading: "How we use information",
+          paragraphs: ["We use your information to process and deliver orders, provide order updates and customer support, prevent fraud and misuse, comply with legal and tax requirements, and improve our products and website. We do not sell your personal information."],
+        },
+        {
+          heading: "Sharing information",
+          paragraphs: ["We share only the information needed with service providers who help us run the store, such as payment processing (Razorpay), delivery and courier partners, and website hosting and analytics providers. We may disclose information where required by law or to protect our legal rights."],
+        },
+        {
+          heading: "Retention and security",
+          paragraphs: ["We keep order and account information for as long as needed to fulfil orders, provide support, and meet legal, accounting, and tax obligations. We use reasonable technical and organisational measures to protect your information, but no online system is completely secure."],
+        },
+        {
+          heading: "Your choices",
+          paragraphs: ["You may contact us to access, correct, or request deletion of your personal information, subject to legal and accounting retention requirements. You may also ask us to stop marketing messages at any time; order-related messages will still be sent for orders you place."],
+        },
+        {
+          heading: "Children",
+          paragraphs: ["This website is intended for adults. If you believe a child has provided personal information to us, contact us and we will delete it."],
+        },
+        {
+          heading: "Changes",
+          paragraphs: ["We may update this policy from time to time. The updated version will be posted on this page with a new last-updated date."],
+        },
+        {
+          heading: "Contact and grievances",
+          paragraphs: ["For privacy questions or grievances, contact: Anant Naturals (Kutir Udyog), 1 Silver Link, Hill Drive, Bhavnagar-364001, Gujarat, India. Phone/WhatsApp: +91 94273 37139. Email: vinitpathak16@gmail.com. We aim to acknowledge grievances within 48 hours and resolve them within 30 days."],
+        },
+      ]}
+    />
   );
 }

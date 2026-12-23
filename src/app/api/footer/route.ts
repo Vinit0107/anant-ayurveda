@@ -12,17 +12,3 @@ export async function GET() {
   }
 }
 
-export async function PUT(request: Request) {
-  try {
-    const body = await request.json();
-    return NextResponse.json(
-      { message: 'Footer content updated successfully', data: body },
-      { status: 200 }
-    );
-  } catch {
-    return NextResponse.json(
-      { error: 'Failed to update footer data' },
-      { status: 500 }
-    );
-  }
-}

@@ -38,14 +38,21 @@ export interface AboutData {
   image: string;
 }
 
+export interface ProductVariant {
+  size: string;
+  price: number;
+}
+
 export interface Product {
   id: string;
   name: string;
   description: string;
+  size: string;
   price: number;
   image: string;
   badge: string;
   badgeColor: string;
+  variants?: ProductVariant[];
 }
 
 export interface FooterLink {
@@ -58,12 +65,13 @@ export interface SocialLink {
   id: string;
   platform: string;
   href: string;
-  icon: string;
 }
 
 export interface FooterData {
   logo: string;
   address: string;
+  phone: string;
+  email: string;
   socialLinks: SocialLink[];
   quickLinks: FooterLink[];
   supportLinks: FooterLink[];

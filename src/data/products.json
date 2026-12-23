@@ -1,9 +1,15 @@
 [
   {
     "id": "aloe-vera-skin",
-    "name": "ALOE VERA GEL ( Skin )",
-    "description": "For skin beauty and to remove dark spots and wrinkles.",
+    "name": "ALOE VERA SKIN GEL",
+    "description": "Aloe vera gel for everyday skin care.",
+    "size": "50g",
     "price": 100,
+    "variants": [
+      { "size": "50g", "price": 100 },
+      { "size": "100g", "price": 150 },
+      { "size": "200g", "price": 280 }
+    ],
     "image": "/images/aloe-vera-skin.png",
     "badge": "BESTSELLER",
     "badgeColor": "#1B7A53"
@@ -11,19 +17,21 @@
   {
     "id": "hair-grow-gel",
     "name": "HAIR GROW GEL",
-    "description": "For Hair Growth And Maintain Shine Of Hair Naturally.",
+    "description": "For everyday hair care and shine.",
+    "size": "100g",
     "price": 150,
     "image": "/images/hair-grow-gel.png",
-    "badge": "HAIR GROWTH",
+    "badge": "HAIR CARE",
     "badgeColor": "#1B7A53"
   },
   {
     "id": "aloe-vera-relief",
-    "name": "ALOE VERA GEL ( RELIEF )",
-    "description": "Traditional GEL For Relief From RHEUMATIC PAIN And SWELLING.",
+    "name": "AYU ACTIVE GEL",
+    "description": "Aloe vera gel for everyday personal care.",
+    "size": "100g",
     "price": 200,
     "image": "/images/aloe-vera-relief.png",
-    "badge": "RELIEF",
+    "badge": "ALOE VERA",
     "badgeColor": "#1B7A53"
   }
 ]

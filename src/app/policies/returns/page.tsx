@@ -1,37 +1,41 @@
-export default function ReturnsPolicy() {
+import type { Metadata } from 'next';
+import PolicyPage from '@/components/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Returns & Exchanges | Anant Ayurveda',
+  description: 'Returns and replacement information for Anant Ayurveda orders.',
+};
+
+export default function ReturnsPage() {
   return (
-    <main className="min-h-screen bg-[#0C0C0C] text-white pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto prose prose-invert prose-green">
-        <h1 className="text-3xl md:text-5xl font-playfair font-bold text-[#1B7A53] mb-8">Returns & Exchanges</h1>
-        <p className="text-gray-400 mb-8">Last updated: June 2026</p>
-        
-        <div className="space-y-6 text-gray-300">
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">1. Return Window</h2>
-            <p>We accept returns within <strong>7 days</strong> of the delivery date. To be eligible for a return, your Ayurvedic product must be unused, sealed, and in the exact same condition that you received it. It must also be in the original packaging.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">2. Non-Returnable Items</h2>
-            <p>Due to hygiene and safety reasons, the following items cannot be returned:</p>
-            <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li>Opened or unsealed skincare products</li>
-              <li>Consumable Ayurvedic supplements that have been opened</li>
-              <li>Gift cards or promotional items</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">3. Refund Process</h2>
-            <p>Once your return is received and inspected, we will send you an email to notify you that we have received your returned item. We will also notify you of the approval or rejection of your refund. If you are approved, then your refund will be processed, and a credit will automatically be applied to your credit card or original method of payment, within 5-7 business days.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">4. Exchanges</h2>
-            <p>We only replace items if they are defective or damaged upon arrival. If you need to exchange it for the same item, send us an email at our support address and send your item to our facility.</p>
-          </section>
-        </div>
-      </div>
-    </main>
+    <PolicyPage
+      title="Returns & Exchanges"
+      sections={[
+        {
+          heading: "What can be returned",
+          paragraphs: ["You may request a return or exchange within 7 days of delivery if the item you received is damaged, defective, expired, or different from what you ordered.", "For hygiene and safety reasons, opened or used personal-care products cannot be returned or exchanged, except where the product is damaged, defective, expired, or wrongly delivered.", "We do not accept returns for change of mind, dislike of fragrance or texture, or results differing from expectations. Our products are personal-care products and are not intended to diagnose, treat, cure, or prevent any disease."],
+        },
+        {
+          heading: "How to request a return",
+          paragraphs: ["Contact us within 7 days of delivery on WhatsApp at +91 94273 37139 or email vinitpathak16@gmail.com with your order details and clear photos of the item and packaging. We will confirm whether the item needs to be sent back and share the return address and instructions. Please do not send items back without confirmation."],
+        },
+        {
+          heading: "Exchanges",
+          paragraphs: ["Where an exchange is approved and the replacement is in stock, we will dispatch the replacement after receiving and checking the returned item, or after approving a damaged or wrong-item claim where return is not required. If the replacement is out of stock, we will offer a refund instead."],
+        },
+        {
+          heading: "Refunds",
+          paragraphs: ["Approved refunds are made to the original payment method within 5-7 business days after we receive and check the returned item, or after a claim is approved without return. Your bank or payment provider may take additional time to reflect the amount."],
+        },
+        {
+          heading: "Cancellations",
+          paragraphs: ["You may cancel an order free of charge before it is dispatched by contacting us. Once dispatched, an order cannot be cancelled; it will be handled under this Returns & Exchanges policy."],
+        },
+        {
+          heading: "Contact",
+          paragraphs: ["Anant Naturals (Kutir Udyog), 1 Silver Link, Hill Drive, Bhavnagar-364001, Gujarat, India. Phone/WhatsApp: +91 94273 37139. Email: vinitpathak16@gmail.com."],
+        },
+      ]}
+    />
   );
 }

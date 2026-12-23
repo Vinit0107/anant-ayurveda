@@ -13,19 +13,3 @@ export async function GET() {
   }
 }
 
-// POST a new product
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    // In production, this would save to MongoDB
-    return NextResponse.json(
-      { message: 'Product created successfully', product: body },
-      { status: 201 }
-    );
-  } catch {
-    return NextResponse.json(
-      { error: 'Failed to create product' },
-      { status: 500 }
-    );
-  }
-}

@@ -1,32 +1,61 @@
-export default function TermsOfService() {
+import type { Metadata } from 'next';
+import PolicyPage from '@/components/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Terms of Service | Anant Ayurveda',
+  description: 'Terms for using the Anant Ayurveda website.',
+};
+
+export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-[#0C0C0C] text-white pt-24 pb-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto prose prose-invert prose-green">
-        <h1 className="text-3xl md:text-5xl font-playfair font-bold text-[#1B7A53] mb-8">Terms of Service</h1>
-        <p className="text-gray-400 mb-8">Last updated: June 2026</p>
-        
-        <div className="space-y-6 text-gray-300">
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">1. Agreement to Terms</h2>
-            <p>By accessing or using Anant Ayurveda, you agree to be bound by these Terms. If you disagree with any part of the terms, you may not access the service.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">2. Products and Services</h2>
-            <p>Our Ayurvedic products are intended for personal use only. We reserve the right, but are not obligated, to limit the sales of our products to any person or geographic region. All descriptions of products or product pricing are subject to change at any time without notice.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">3. Medical Disclaimer</h2>
-            <p>The information provided on this website is for educational purposes only and is not intended to substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions regarding a medical condition or the use of Ayurvedic products.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-bold text-white mb-3">4. Payments</h2>
-            <p>You agree to provide current, complete, and accurate purchase and account information for all purchases made at our store. We process payments securely via Razorpay. We reserve the right to refuse any order you place with us.</p>
-          </section>
-        </div>
-      </div>
-    </main>
+    <PolicyPage
+      title="Terms of Service"
+      sections={[
+        {
+          heading: "About these terms",
+          paragraphs: ["By using this website or placing an order, you agree to these Terms of Service, our Shipping Policy, Returns & Exchanges policy, and Privacy Policy. The website is operated by Anant Naturals (Kutir Udyog), selling under the Anant Ayurveda brand. Last updated: December 2026."],
+        },
+        {
+          heading: "Products and pricing",
+          paragraphs: ["We try to describe products, sizes, and prices accurately. Product images are for illustration; packaging and appearance may vary slightly. Prices are in Indian Rupees and include applicable taxes unless stated otherwise. Shipping is free on all orders. We may change prices or discontinue products at any time; the price charged is the price shown when you place your order.", "Our products are Ayurvedic-inspired personal-care products. They are not medicines and are not intended to diagnose, treat, cure, or prevent any disease. Please read the label and ingredients before use, do a patch test, and consult a qualified healthcare professional for medical concerns. Stop use if irritation occurs."],
+        },
+        {
+          heading: "Orders and payment",
+          paragraphs: ["An order is confirmed only after successful payment through our payment provider, Razorpay, and our acceptance of the order. We may refuse or cancel an order, with a full refund, if a product is out of stock, pricing or product information was incorrect, payment is not authorised, or we suspect fraud or misuse."],
+        },
+        {
+          heading: "Delivery, returns, and refunds",
+          paragraphs: ["Delivery timelines are described in our Shipping Policy. Returns, exchanges, cancellations, and refunds are described in our Returns & Exchanges policy."],
+        },
+        {
+          heading: "Accounts",
+          paragraphs: ["If you create an account, keep your login details confidential and ensure the information you provide is accurate. You are responsible for activity under your account. Tell us immediately if you suspect unauthorised use."],
+        },
+        {
+          heading: "Acceptable use",
+          paragraphs: ["You agree not to misuse this website, attempt unauthorised access, interfere with its operation, copy its content for commercial use without permission, or use it for unlawful purposes."],
+        },
+        {
+          heading: "Intellectual property",
+          paragraphs: ["The Anant Ayurveda name, logo, product names, text, and images on this website belong to Anant Naturals (Kutir Udyog) or its licensors and may not be used without permission."],
+        },
+        {
+          heading: "Limitation of liability",
+          paragraphs: ["To the extent permitted by law, our liability for any order is limited to the amount you paid for that order. Nothing in these terms limits liability that cannot be limited under applicable law, including consumer rights."],
+        },
+        {
+          heading: "Governing law",
+          paragraphs: ["These terms are governed by the laws of India. Courts in Bhavnagar, Gujarat will have jurisdiction, subject to applicable consumer-protection law."],
+        },
+        {
+          heading: "Changes",
+          paragraphs: ["We may update these terms from time to time. The updated version will be posted on this page with a new last-updated date and applies to orders placed after that date."],
+        },
+        {
+          heading: "Contact",
+          paragraphs: ["Anant Naturals (Kutir Udyog), 1 Silver Link, Hill Drive, Bhavnagar-364001, Gujarat, India. Phone/WhatsApp: +91 94273 37139. Email: vinitpathak16@gmail.com."],
+        },
+      ]}
+    />
   );
 }

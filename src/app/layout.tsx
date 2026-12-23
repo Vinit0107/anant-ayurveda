@@ -3,25 +3,23 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "Anant Ayurveda | Ancient Wisdom for Modern Life",
+  title: "Anant Ayurveda | Traditional Personal Care",
   description:
-    "Discover the power of nature through our ethically sourced, premium Ayurvedic formulations designed to restore balance to your Mind, Body, and Spirit.",
+    "Explore products inspired by traditional Ayurvedic practices and made for everyday personal care.",
   keywords: [
     "Ayurveda",
     "Ayurvedic products",
-    "Natural wellness",
-    "Herbal remedies",
+    "Ayurvedic personal care",
     "Aloe Vera Gel",
-    "Hair Growth",
-    "Organic skincare",
+    "Hair care",
     "Anant Ayurveda",
     "Bhavnagar",
   ],
   authors: [{ name: "Anant Ayurveda" }],
   openGraph: {
-    title: "Anant Ayurveda | Ancient Wisdom for Modern Life",
+    title: "Anant Ayurveda | Traditional Personal Care",
     description:
-      "Premium Ayurvedic formulations designed to restore balance to your Mind, Body, and Spirit.",
+      "Explore products inspired by traditional Ayurvedic practices and made for everyday personal care.",
     type: "website",
     locale: "en_IN",
   },
@@ -34,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="bg-[#0C0C0C] text-white font-inter antialiased">
+      <body className="bg-[#0C0C0C] text-white antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

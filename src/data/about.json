@@ -1,23 +1,23 @@
 {
-  "heading": "Purity in Every Drop, Wisdom in Every Cure.",
+  "heading": "Traditional Inspiration, Everyday Care.",
   "paragraphs": [
-    "At Anant Ayurveda, we believe that true wellness comes from aligning ourselves with the natural rhythms of the Earth. Our journey began in the lush landscapes of Kerala, where we learned the sacred art of herbal alchemy.",
-    "Every product in our showcase is crafted using traditional cold-pressed methods, ensuring that the vital life force (Prana) of each herb remains intact. We bridge the gap between 5,000-year-old scriptures and modern purity standards."
+    "Based in Bhavnagar, Gujarat, Anant Ayurveda draws inspiration from traditional Indian practices and botanical ingredients.",
+    "Our range includes aloe vera and hair care products for everyday personal care, with inspiration from Ayurvedic traditions."
   ],
   "stats": {
-    "value": "25+",
-    "label": "YEARS OF EXPERTISE"
+    "value": "Bhavnagar",
+    "label": "GUJARAT ROOTS"
   },
   "badges": [
     {
-      "id": "organic",
-      "title": "100% Organic",
-      "subtitle": "Certified natural ingredients"
+      "id": "tradition",
+      "title": "Ayurvedic Inspiration",
+      "subtitle": "Inspired by traditional Indian practices"
     },
     {
-      "id": "ethical",
-      "title": "Ethically Sourced",
-      "subtitle": "Supporting local farmers"
+      "id": "bhavnagar",
+      "title": "Bhavnagar Roots",
+      "subtitle": "Based in Gujarat"
     }
   ],
   "image": "/images/yoga-sunset.png"
