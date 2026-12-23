@@ -4,18 +4,51 @@
   "phone": "+91 94273 37139",
   "email": "vinitpathak16@gmail.com",
   "socialLinks": [
-    { "id": "whatsapp", "platform": "WhatsApp", "href": "https://wa.me/919427337139?text=Hello%20Anant%20Ayurveda%2C%20I%20have%20a%20question%20about%20your%20products." }
+    {
+      "id": "whatsapp",
+      "platform": "WhatsApp",
+      "href": "https://wa.me/919427337139?text=Hello%20Anant%20Ayurveda%2C%20I%20have%20a%20question%20about%20your%20products.",
+      "icon": "WhatsApp"
+    }
   ],
   "quickLinks": [
-    { "id": "home", "label": "Home", "href": "/" },
-    { "id": "story", "label": "Our Story", "href": "/about" },
-    { "id": "products", "label": "Products", "href": "/#products" }
+    {
+      "id": "home",
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "id": "story",
+      "label": "Our Story",
+      "href": "/about"
+    },
+    {
+      "id": "products",
+      "label": "Products",
+      "href": "/#products"
+    }
   ],
   "supportLinks": [
-    { "id": "shipping", "label": "Shipping Policy", "href": "/shipping-policy" },
-    { "id": "returns", "label": "Returns & Exchanges", "href": "/returns" },
-    { "id": "privacy", "label": "Privacy Policy", "href": "/privacy-policy" },
-    { "id": "terms", "label": "Terms of Service", "href": "/terms" }
+    {
+      "id": "shipping",
+      "label": "Shipping Policy",
+      "href": "/shipping-policy"
+    },
+    {
+      "id": "returns",
+      "label": "Returns & Exchanges",
+      "href": "/returns"
+    },
+    {
+      "id": "privacy",
+      "label": "Privacy Policy",
+      "href": "/privacy-policy"
+    },
+    {
+      "id": "terms",
+      "label": "Terms of Service",
+      "href": "/terms"
+    }
   ],
   "newsletter": {
     "heading": "CONTACT US",

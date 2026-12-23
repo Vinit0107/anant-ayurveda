@@ -65,7 +65,7 @@ export interface SocialLink {
   id: string;
   platform: string;
   href: string;
-  icon?: string;
+  icon: string;
 }
 
 export interface FooterData {
