@@ -2,9 +2,17 @@
 
 ## Required Vercel env vars (Production; add Preview copies for testing)
 Existing: DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL.
-Missing and required for checkout/forgot-password to work:
+Required for checkout/forgot-password to work:
 - RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID (same key id)
-- RESEND_API_KEY, MAIL_FROM (verified sender domain in Resend)
+- Email via Gmail SMTP (chosen; no custom domain): SMTP_HOST=smtp.gmail.com,
+  SMTP_PORT=465, SMTP_USER=<owner Gmail address>, SMTP_PASS=<Gmail App
+  Password - create at myaccount.google.com/apppasswords, requires 2-Step
+  Verification; never the account password>. MAIL_FROM is optional with
+  SMTP (defaults to SMTP_USER; Gmail may rewrite the From to the account).
+  Add all of these to Production AND Preview.
+- Alternative email provider if a domain is bought later: RESEND_API_KEY +
+  MAIL_FROM with a verified sender domain in Resend. SMTP takes precedence
+  when both are configured.
 - ADMIN_EMAILS=vinitpathak16@gmail.com (optional; this is the default)
 
 ## Admin access
@@ -36,5 +44,5 @@ Server prices the cart; client totals ignored.
 
 ## Forgot password
 Token link by email, 1 hour, single-use, hashed at rest, sessions invalidated
-on reset. Needs Resend env vars above; until then the form responds generically
-but no email is sent.
+on reset. Needs the Gmail SMTP env vars above; until then the form responds
+generically but no email is sent.
