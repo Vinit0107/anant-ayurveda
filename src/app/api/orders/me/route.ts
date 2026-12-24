@@ -1,35 +1,26 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
-
-const prisma = new PrismaClient();
+import { prisma } from '@/lib/prisma';
+import { requireUser } from '@/lib/security';
+import { normalizeStatus } from '@/lib/order-status';
 
 export async function GET() {
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.email) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      include: {
-        orders: {
-          include: { items: { include: { product: true } } },
-          orderBy: { createdAt: 'desc' },
-        },
+    const orders = await prisma.order.findMany({
+      where: { userId: user.id },
+      select: {
+        id: true, status: true, paymentStatus: true, deliveryMethod: true, total: true,
+        courier: true, trackingNumber: true, trackingUrl: true, deliveryNote: true,
+        estimatedDelivery: true, deliveredAt: true, statusHistory: true,
+        feedbackRating: true, feedbackComment: true, feedbackAt: true, createdAt: true,
+        items: { select: { id: true, quantity: true, price: true, size: true, product: { select: { name: true, image: true } } } },
       },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
     });
-
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    return NextResponse.json(user.orders, { status: 200 });
-  } catch (error) {
-    console.error('Fetch Orders Error:', error);
+    return NextResponse.json(orders.map((o) => ({ ...o, status: normalizeStatus(o.status) })));
+  } catch {
     return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
   }
 }

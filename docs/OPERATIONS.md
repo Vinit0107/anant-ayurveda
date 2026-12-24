@@ -1,0 +1,33 @@
+# Anant Ayurveda operations
+
+## Required Vercel env vars (Production; add Preview copies for testing)
+Existing: DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL.
+Missing and required for checkout/forgot-password to work:
+- RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID (same key id)
+- RESEND_API_KEY, MAIL_FROM (verified sender domain in Resend)
+- ADMIN_EMAILS=vinitpathak16@gmail.com (optional; this is the default)
+
+## Admin access
+Admin requires BOTH: User.role = ADMIN in MongoDB AND email in ADMIN_EMAILS.
+Set the owner's role once in MongoDB Atlas (users collection, email
+vinitpathak16@gmail.com, role "ADMIN"). Nobody else can open /admin/orders or
+/api/admin/* — server-checked on every request, audit-logged, rate-limited login.
+Recommended next step: passkey/2FA enrollment for the admin account (not yet
+built; do not enable until enrollment + recovery are tested with the owner).
+
+## Order lifecycle (manual delivery, no courier API)
+PAYMENT_PENDING -> ORDER_PLACED -> READY_TO_SHIP -> SHIPPED ->
+OUT_FOR_DELIVERY -> DELIVERED -> customer feedback.
+Also PAYMENT_FAILED, CANCELLED, RETURNED, REFUNDED.
+Local orders: deliveryMethod LOCAL, update status manually.
+Out-of-area: book parcel manually (e.g. Shiprocket), enter courier, AWB,
+tracking URL and note in Admin; customer sees timeline in My Orders.
+
+## Checkout options
+Razorpay online payment only (UPI/cards/netbanking/wallets), free shipping.
+No COD (per published policy). Server prices the cart; client totals ignored.
+
+## Forgot password
+Token link by email, 1 hour, single-use, hashed at rest, sessions invalidated
+on reset. Needs Resend env vars above; until then the form responds generically
+but no email is sent.

@@ -49,6 +49,8 @@ export default function CheckoutPage() {
   });
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [deliveryMethod, setDeliveryMethod] = useState<'LOCAL' | 'COURIER'>('COURIER');
+  const [checkoutError, setCheckoutError] = useState('');
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -66,20 +68,32 @@ export default function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsProcessing(true);
-
+    setCheckoutError('');
+    let pendingOrderId = '';
     try {
-      // 1. Create order ID via Razorpay API
+      // 1. Create a payment-pending order (server prices the cart).
+      const createRes = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: items.map((i) => ({ id: i.id, size: i.size, quantity: i.quantity })),
+          shippingAddress: formData,
+          deliveryMethod,
+        }),
+      });
+      const created = await createRes.json().catch(() => ({})) as { orderId?: string; total?: number; error?: string };
+      if (!createRes.ok || !created.orderId) throw new Error(created.error || 'Failed to start checkout');
+      pendingOrderId = created.orderId;
+
+      // 2. Create Razorpay order for that pending order.
       const res = await fetch('/api/checkout/razorpay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ total: getCartTotal() }),
+        body: JSON.stringify({ orderId: pendingOrderId }),
       });
+      const orderData = await res.json().catch(() => ({})) as { amount: number; currency: string; id: string; error?: string };
+      if (!res.ok) throw new Error(orderData.error || 'Failed to initialize payment');
 
-      if (!res.ok) throw new Error('Failed to initialize payment');
-      
-      const orderData = await res.json() as { amount: number; currency: string; id: string };
-
-      // 2. Open Razorpay Modal
       const options: RazorpayOptions = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: orderData.amount,
@@ -88,48 +102,36 @@ export default function CheckoutPage() {
         description: 'Store Purchase',
         order_id: orderData.id,
         handler: async function (response) {
-          // 3. On success, verify signature and save to database
           const verifyRes = await fetch('/api/checkout/success', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_signature: response.razorpay_signature,
-              items,
-              total: getCartTotal(),
-              shippingAddress: formData
-            }),
+            body: JSON.stringify(response),
           });
-
           if (verifyRes.ok) {
-            alert('Payment Successful and Order Placed!');
             clearCart();
-            router.push('/');
+            router.push('/orders');
           } else {
-            alert('Payment verified, but failed to save order to database. Please contact support.');
+            setCheckoutError('Payment received but order confirmation failed. Please contact support with your payment ID.');
           }
         },
-        prefill: {
-          name: session?.user?.name || '',
-          email: session?.user?.email || '',
-          contact: formData.phone,
+        prefill: { name: session?.user?.name || '', email: session?.user?.email || '', contact: formData.phone },
+        theme: { color: '#1B7A53' },
+        modal: {
+          ondismiss: function () {
+            void fetch('/api/checkout/failed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: pendingOrderId }) });
+            setCheckoutError('Payment was not completed. Your order is saved as payment pending — you can try again.');
+          },
         },
-        theme: {
-          color: '#1B7A53',
-        },
-      };
-
+      } as RazorpayOptions;
       if (!window.Razorpay) throw new Error('Razorpay checkout is unavailable');
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', function (response) {
-        alert(`Payment Failed: ${response.error.description}`);
+        void fetch('/api/checkout/failed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: pendingOrderId }) });
+        setCheckoutError(`Payment failed: ${response.error.description}. No amount was captured for this order.`);
       });
       rzp.open();
-
     } catch (error) {
-      console.error(error);
-      alert('Checkout failed. Please try again.');
+      setCheckoutError(error instanceof Error ? error.message : 'Checkout failed. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -185,15 +187,26 @@ export default function CheckoutPage() {
                     <input id="checkout-phone" required type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="+91 98765 43210" />
                   </div>
                 </div>
+                <div>
+                  <span className="block text-sm font-medium text-gray-400 mb-2">Delivery Method</span>
+                  <div className="grid grid-cols-2 gap-4">
+                    <button type="button" onClick={() => setDeliveryMethod('LOCAL')} className={`rounded-lg border p-3 text-left text-sm ${deliveryMethod === 'LOCAL' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
+                      <strong className="block">Local delivery</strong><span className="text-gray-400">Delivered by us in Bhavnagar area</span>
+                    </button>
+                    <button type="button" onClick={() => setDeliveryMethod('COURIER')} className={`rounded-lg border p-3 text-left text-sm ${deliveryMethod === 'COURIER' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
+                      <strong className="block">Courier</strong><span className="text-gray-400">Shipped anywhere in India, free</span>
+                    </button>
+                  </div>
+                </div>
               </form>
             </div>
             
-            <div className="bg-[#111111] p-8 rounded-2xl border border-white/5 shadow-xl opacity-50 pointer-events-none">
+            <div className="bg-[#111111] p-8 rounded-2xl border border-white/5 shadow-xl ">
               <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                 <span className="w-8 h-8 rounded-full bg-gray-600 text-white flex items-center justify-center text-sm font-bold">2</span>
                 Payment Method
               </h2>
-              <p className="text-gray-400 text-sm">You will securely enter your payment details via Razorpay in the next step.</p>
+              <p className="text-gray-400 text-sm">Pay securely online via Razorpay (UPI, cards, netbanking, wallets). Cash on delivery is not available. Free shipping on all orders.</p>
             </div>
 
           </motion.div>
@@ -245,6 +258,7 @@ export default function CheckoutPage() {
               >
                 {isProcessing ? 'Processing...' : 'Pay with Razorpay'}
               </button>
+              {checkoutError && <p role="alert" className="mt-4 rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-sm text-red-300">{checkoutError}</p>}
               <p className="text-center text-xs text-gray-500 mt-4">Secured by Razorpay. 100% encrypted.</p>
             </div>
           </motion.div>

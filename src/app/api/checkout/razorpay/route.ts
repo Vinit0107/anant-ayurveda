@@ -1,43 +1,33 @@
 import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import { prisma } from '@/lib/prisma';
+import { checkOrigin, requireUser } from '@/lib/security';
 
 export async function POST(req: Request) {
+  const originError = checkOrigin(req);
+  if (originError) return originError;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.email) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      return NextResponse.json({ error: 'Online payment is not configured yet. Please contact us on WhatsApp to complete your order.' }, { status: 503 });
     }
-
-    const { total } = await req.json();
-
-    if (!total || total <= 0) {
-      return NextResponse.json({ error: 'Invalid total amount' }, { status: 400 });
+    const body = (await req.json().catch(() => null)) as { orderId?: unknown } | null;
+    const orderId = typeof body?.orderId === 'string' ? body.orderId : '';
+    const order = await prisma.order.findFirst({ where: { id: orderId, userId: user.id } });
+    if (!order || order.status !== 'PAYMENT_PENDING') {
+      return NextResponse.json({ error: 'Order not found or already processed.' }, { status: 400 });
     }
-
-    const razorpay = new Razorpay({
-      key_id: process.env.RAZORPAY_KEY_ID as string,
-      key_secret: process.env.RAZORPAY_KEY_SECRET as string,
+    const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+    const rzpOrder = await razorpay.orders.create({
+      amount: Math.round(order.total * 100),
+      currency: 'INR',
+      receipt: order.id,
+      notes: { orderId: order.id },
     });
-
-    const options = {
-      amount: Math.round(total * 100), // amount in smallest currency unit (paise)
-      currency: "INR",
-      receipt: `receipt_${Math.random().toString(36).substring(2, 9)}`,
-    };
-
-    const order = await razorpay.orders.create(options);
-
-    return NextResponse.json({ 
-      id: order.id,
-      currency: order.currency,
-      amount: order.amount 
-    }, { status: 200 });
-    
-  } catch (error) {
-    console.error('Razorpay Order Creation Error:', error);
-    return NextResponse.json({ error: 'Failed to create payment order' }, { status: 500 });
+    await prisma.order.update({ where: { id: order.id }, data: { razorpayOrderId: rzpOrder.id } });
+    return NextResponse.json({ id: rzpOrder.id, currency: rzpOrder.currency, amount: rzpOrder.amount, orderId: order.id });
+  } catch {
+    return NextResponse.json({ error: 'Failed to create payment order.' }, { status: 500 });
   }
 }

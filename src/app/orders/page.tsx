@@ -8,15 +8,26 @@ import { Package, Truck, CheckCircle, Clock } from 'lucide-react';
 import Image from 'next/image';
 
 type OrderItem = { id: string; quantity: number; price: number; size?: string | null; product: { name: string; image: string } };
+type StatusEvent = { status: string; at: string; note?: string };
 type CustomerOrder = {
   id: string;
   status: string;
+  paymentStatus?: string;
+  deliveryMethod?: string;
   createdAt: string;
   total: number;
   trackingNumber?: string | null;
+  trackingUrl?: string | null;
   courier?: string | null;
+  deliveryNote?: string | null;
+  estimatedDelivery?: string | null;
+  statusHistory?: StatusEvent[];
+  feedbackRating?: number | null;
+  feedbackComment?: string | null;
   items: OrderItem[];
 };
+const STEPS = ['ORDER_PLACED', 'READY_TO_SHIP', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+const STEP_LABELS: Record<string, string> = { ORDER_PLACED: 'Order placed', READY_TO_SHIP: 'Ready to ship', SHIPPED: 'Shipped', OUT_FOR_DELIVERY: 'Out for delivery', DELIVERED: 'Delivered', PAYMENT_PENDING: 'Payment pending', PAYMENT_FAILED: 'Payment failed', CANCELLED: 'Cancelled', RETURNED: 'Returned', REFUNDED: 'Refunded' };
 
 export default function MyOrdersPage() {
   const { status } = useSession();
@@ -41,21 +52,19 @@ export default function MyOrdersPage() {
     }
   }, [status, router, fetchOrders]);
 
-  const getProgressWidth = (status: string) => {
-    switch (status) {
-      case 'PAID': return '25%';
-      case 'PROCESSING': return '50%';
-      case 'SHIPPED': return '75%';
-      case 'DELIVERED': return '100%';
-      case 'CANCELLED': return '100%';
-      default: return '0%';
+  const stepIndex = (status: string) => STEPS.indexOf(status);
+  const [feedback, setFeedback] = useState<Record<string, { rating: number; comment: string; done?: boolean; error?: string }>>({});
+  const submitFeedback = async (orderId: string) => {
+    const f = feedback[orderId];
+    if (!f?.rating) { setFeedback((s) => ({ ...s, [orderId]: { rating: 0, comment: f?.comment || '', error: 'Please choose a rating.' } })); return; }
+    const res = await fetch('/api/orders/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId, rating: f.rating, comment: f.comment }) });
+    if (res.ok) {
+      setFeedback((s) => ({ ...s, [orderId]: { ...f, done: true } }));
+      setOrders(await fetchOrders());
+    } else {
+      const d = await res.json().catch(() => ({})) as { error?: string };
+      setFeedback((s) => ({ ...s, [orderId]: { ...f, error: d.error || 'Failed to save feedback.' } }));
     }
-  };
-
-  const getStatusColor = (status: string) => {
-    if (status === 'CANCELLED') return 'bg-red-500';
-    if (status === 'DELIVERED') return 'bg-green-500';
-    return 'bg-[#1B7A53]';
   };
 
   if (isLoading) return <div className="min-h-screen bg-[#0C0C0C] text-white p-12 text-center mt-24">Loading Orders...</div>;
@@ -101,44 +110,27 @@ export default function MyOrdersPage() {
                 <div className="p-6 md:p-8 space-y-10">
                   
                   {/* Status Tracker */}
-                  <div className="relative pt-8">
-                    <div className="absolute top-1/2 left-0 w-full h-1 bg-gray-800 -translate-y-1/2 rounded-full overflow-hidden">
-                      <div 
-                        className={`h-full ${getStatusColor(order.status)} transition-all duration-1000 ease-in-out`}
-                        style={{ width: getProgressWidth(order.status) }}
-                      />
-                    </div>
-                    
-                    <div className="relative flex justify-between">
-                      <div className="flex flex-col items-center">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center border-4 border-[#111111] z-10 ${['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? getStatusColor(order.status) : 'bg-gray-800'} text-white`}>
-                          <CheckCircle size={14} />
-                        </div>
-                        <span className="text-xs font-bold text-gray-400 mt-3 absolute top-10 w-24 text-center -ml-8">Paid</span>
-                      </div>
-                      
-                      <div className="flex flex-col items-center">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center border-4 border-[#111111] z-10 ${['PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? getStatusColor(order.status) : 'bg-gray-800'} text-white`}>
-                          <Clock size={14} />
-                        </div>
-                        <span className="text-xs font-bold text-gray-400 mt-3 absolute top-10 w-24 text-center -ml-8">Processing</span>
-                      </div>
-                      
-                      <div className="flex flex-col items-center">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center border-4 border-[#111111] z-10 ${['SHIPPED', 'DELIVERED'].includes(order.status) ? getStatusColor(order.status) : 'bg-gray-800'} text-white`}>
-                          <Truck size={14} />
-                        </div>
-                        <span className="text-xs font-bold text-gray-400 mt-3 absolute top-10 w-24 text-center -ml-8">Shipped</span>
-                      </div>
-
-                      <div className="flex flex-col items-center">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center border-4 border-[#111111] z-10 ${order.status === 'DELIVERED' ? getStatusColor(order.status) : 'bg-gray-800'} text-white`}>
-                          <CheckCircle size={14} />
-                        </div>
-                        <span className="text-xs font-bold text-gray-400 mt-3 absolute top-10 w-24 text-center -ml-8">Delivered</span>
-                      </div>
-                    </div>
-                  </div>
+                  {['PAYMENT_PENDING', 'PAYMENT_FAILED', 'CANCELLED', 'RETURNED', 'REFUNDED'].includes(order.status) ? (
+                    <p className="rounded-xl border border-white/10 bg-[#1A1A1A] p-4 text-sm">{STEP_LABELS[order.status] || order.status}{order.status === 'PAYMENT_PENDING' ? ' — complete payment to confirm your order.' : ''}</p>
+                  ) : (
+                    <ol className="space-y-3">
+                      {STEPS.map((step, i) => {
+                        const done = i <= stepIndex(order.status);
+                        const event = (order.statusHistory || []).filter((e) => e.status === step).pop();
+                        return (
+                          <li key={step} className="flex items-center gap-3">
+                            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${done ? 'bg-[#1B7A53] text-white' : 'bg-gray-800 text-gray-500'}`}>{done ? '✓' : i + 1}</span>
+                            <span className={done ? 'text-white font-medium' : 'text-gray-500'}>{STEP_LABELS[step]}</span>
+                            {event && <span className="text-xs text-gray-500">{new Date(event.at).toLocaleString('en-IN')}</span>}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                  {order.estimatedDelivery && order.status !== 'DELIVERED' && (
+                    <p className="text-sm text-gray-400">Estimated delivery: {new Date(order.estimatedDelivery).toLocaleDateString('en-IN')}</p>
+                  )}
+                  {order.deliveryNote && <p className="text-sm text-gray-400">Delivery note: {order.deliveryNote}</p>}
 
                   {/* Tracking Details Alert */}
                   {order.trackingNumber && (
@@ -155,6 +147,7 @@ export default function MyOrdersPage() {
                       <div className="text-center sm:text-right">
                         <p className="text-xs text-gray-500 uppercase mb-1">Tracking Number</p>
                         <p className="font-mono text-lg font-bold text-[#1B7A53] bg-black/30 px-3 py-1 rounded">{order.trackingNumber}</p>
+                        {order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-[#1B7A53] underline">Track parcel</a>}
                       </div>
                     </div>
                   )}
@@ -176,6 +169,28 @@ export default function MyOrdersPage() {
                       ))}
                     </div>
                   </div>
+
+                  {order.status === 'DELIVERED' && (
+                    <div className="mt-8 rounded-xl border border-white/10 bg-[#1A1A1A] p-5">
+                      <h4 className="font-semibold mb-2">How was your order?</h4>
+                      {order.feedbackRating ? (
+                        <p className="text-sm text-gray-300">Your rating: {'★'.repeat(order.feedbackRating)}{'☆'.repeat(5 - order.feedbackRating)}{order.feedbackComment ? ` — ${order.feedbackComment}` : ''}</p>
+                      ) : feedback[order.id]?.done ? (
+                        <p className="text-sm text-[#1B7A53]">Thank you for your feedback.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+                            {[1, 2, 3, 4, 5].map((r) => (
+                              <button key={r} type="button" aria-label={`${r} stars`} onClick={() => setFeedback((s) => ({ ...s, [order.id]: { rating: r, comment: s[order.id]?.comment || '' } }))} className={`text-2xl ${(feedback[order.id]?.rating || 0) >= r ? 'text-yellow-400' : 'text-gray-600'}`}>★</button>
+                            ))}
+                          </div>
+                          <textarea value={feedback[order.id]?.comment || ''} onChange={(e) => setFeedback((s) => ({ ...s, [order.id]: { rating: s[order.id]?.rating || 0, comment: e.target.value } }))} placeholder="Tell us about the product and delivery (optional)" className="w-full bg-[#111111] border border-white/10 rounded-lg p-3 text-sm" rows={3} maxLength={1000} />
+                          {feedback[order.id]?.error && <p role="alert" className="text-sm text-red-300">{feedback[order.id]?.error}</p>}
+                          <button type="button" onClick={() => void submitFeedback(order.id)} className="bg-[#1B7A53] px-5 py-2.5 rounded-lg text-sm font-bold uppercase tracking-wider">Submit feedback</button>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                 </div>
               </motion.div>

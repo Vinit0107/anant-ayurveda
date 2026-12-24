@@ -4,10 +4,6 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { signIn } from 'next-auth/react';
-import footerData from '@/data/footer.json';
-
-const supportNumber = footerData.phone.replace(/\D/g, '');
-const supportHref = `https://wa.me/${supportNumber}?text=${encodeURIComponent('Hello Anant Ayurveda, I need help accessing my account.')}`;
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -151,13 +147,8 @@ export default function LoginModal({
               </div>
 
               <div className="flex justify-end">
-                <a
-                  href={supportHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#1B7A53] text-sm hover:underline"
-                >
-                  Forgot password? Contact us on WhatsApp
+                <a href="/forgot-password" className="text-[#1B7A53] text-sm hover:underline">
+                  Forgot password?
                 </a>
               </div>
 

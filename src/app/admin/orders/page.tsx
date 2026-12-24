@@ -21,7 +21,15 @@ type AdminOrder = {
   total: number;
   courier?: string | null;
   trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  deliveryNote?: string | null;
+  deliveryMethod?: string;
+  paymentStatus?: string;
+  estimatedDelivery?: string | null;
+  feedbackRating?: number | null;
+  feedbackComment?: string | null;
 };
+const STATUSES = ['PAYMENT_PENDING', 'PAYMENT_FAILED', 'ORDER_PLACED', 'READY_TO_SHIP', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'];
 
 export default function AdminOrdersPage() {
   const { status } = useSession();
@@ -61,18 +69,22 @@ export default function AdminOrdersPage() {
       const status = formData.get('status');
       const courier = formData.get('courier');
       const trackingNumber = formData.get('trackingNumber');
+      const trackingUrl = formData.get('trackingUrl');
+      const deliveryNote = formData.get('deliveryNote');
+      const deliveryMethod = formData.get('deliveryMethod');
+      const estimatedDelivery = formData.get('estimatedDelivery');
 
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, courier, trackingNumber }),
+        body: JSON.stringify({ status, courier, trackingNumber, trackingUrl, deliveryNote, deliveryMethod, estimatedDelivery }),
       });
 
       if (res.ok) {
-        alert('Order updated successfully!');
         setOrders(await fetchOrders());
       } else {
-        alert('Failed to update order');
+        const d = await res.json().catch(() => ({})) as { error?: string };
+        alert(d.error || 'Failed to update order');
       }
     } catch (error) {
       console.error('Update failed:', error);
@@ -82,15 +94,9 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'PAID': return <span className="bg-blue-500/20 text-blue-400 px-2 py-1 rounded text-xs font-bold">PAID</span>;
-      case 'PROCESSING': return <span className="bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded text-xs font-bold">PROCESSING</span>;
-      case 'SHIPPED': return <span className="bg-purple-500/20 text-purple-400 px-2 py-1 rounded text-xs font-bold">SHIPPED</span>;
-      case 'DELIVERED': return <span className="bg-green-500/20 text-green-400 px-2 py-1 rounded text-xs font-bold">DELIVERED</span>;
-      default: return <span className="bg-gray-500/20 text-gray-400 px-2 py-1 rounded text-xs font-bold">{status}</span>;
-    }
-  };
+  const getStatusBadge = (status: string) => (
+    <span className="bg-[#1B7A53]/20 text-[#2ECC71] px-2 py-1 rounded text-xs font-bold">{status.replaceAll('_', ' ')}</span>
+  );
 
   if (isLoading) return <div className="min-h-screen bg-[#0C0C0C] text-white p-12 text-center mt-24 flex items-center justify-center"><RefreshCcw className="animate-spin text-[#1B7A53] mr-2" /> Loading Orders...</div>;
 
@@ -155,11 +161,7 @@ export default function AdminOrdersPage() {
                     <div>
                       <label className="block text-xs font-medium text-gray-400 mb-1">Update Status</label>
                       <select name="status" defaultValue={order.status} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#1B7A53]">
-                        <option value="PAID">PAID (Awaiting Processing)</option>
-                        <option value="PROCESSING">PROCESSING (Packing)</option>
-                        <option value="SHIPPED">SHIPPED (In Transit)</option>
-                        <option value="DELIVERED">DELIVERED (Complete)</option>
-                        <option value="CANCELLED">CANCELLED</option>
+                        {STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}
                       </select>
                     </div>
                     
@@ -174,7 +176,31 @@ export default function AdminOrdersPage() {
                       </div>
                     </div>
 
-                    <button 
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 mb-1">Delivery Method</label>
+                        <select name="deliveryMethod" defaultValue={order.deliveryMethod || 'COURIER'} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white">
+                          <option value="LOCAL">Local (own delivery)</option>
+                          <option value="COURIER">Courier (manual parcel)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 mb-1">Estimated Delivery</label>
+                        <input type="date" name="estimatedDelivery" defaultValue={order.estimatedDelivery ? order.estimatedDelivery.slice(0, 10) : ''} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-400 mb-1">Tracking URL (optional, https)</label>
+                      <input type="url" name="trackingUrl" defaultValue={order.trackingUrl || ''} placeholder="https://…" className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-400 mb-1">Delivery Note for Customer (optional)</label>
+                      <input type="text" name="deliveryNote" defaultValue={order.deliveryNote || ''} placeholder="e.g. Out for delivery today evening" maxLength={300} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
+                    </div>
+                    {order.feedbackRating && (
+                      <p className="text-sm text-gray-300">Customer feedback: {'★'.repeat(order.feedbackRating)}{order.feedbackComment ? ` — ${order.feedbackComment}` : ''}</p>
+                    )}
+                    <button
                       type="submit" 
                       disabled={isUpdating === order.id}
                       className="w-full mt-4 bg-[#1B7A53] hover:bg-[#166040] text-white py-2.5 rounded-lg text-sm font-bold uppercase tracking-widest transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
