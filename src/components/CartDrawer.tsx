@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Trash2, Plus, Minus, CreditCard } from 'lucide-react';
 import Image from 'next/image';
-import { useCartStore } from '@/store/useCartStore';
+import { getCartItemKey, useCartStore } from '@/store/useCartStore';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -29,6 +29,10 @@ export default function CartDrawer({ isOpen, onClose, onCheckout }: CartDrawerPr
 
           {/* Drawer */}
           <motion.div
+            id="cart-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Your cart"
             className="fixed top-0 right-0 h-full w-full max-w-md bg-[#111111] border-l border-white/10 z-[101] shadow-2xl flex flex-col"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
@@ -61,7 +65,7 @@ export default function CartDrawer({ isOpen, onClose, onCheckout }: CartDrawerPr
                 </div>
               ) : (
                 items.map((item) => (
-                  <div key={item.id} className="flex gap-4 bg-[#1A1A1A] p-3 rounded-xl border border-white/5">
+                  <div key={getCartItemKey(item)} className="flex gap-4 bg-[#1A1A1A] p-3 rounded-xl border border-white/5">
                     {/* Image */}
                     <div className="relative w-24 h-24 bg-white/5 rounded-lg overflow-hidden flex-shrink-0">
                       <Image
@@ -78,6 +82,7 @@ export default function CartDrawer({ isOpen, onClose, onCheckout }: CartDrawerPr
                         <h3 className="text-sm font-semibold text-white uppercase tracking-wider line-clamp-1">
                           {item.name}
                         </h3>
+                        <p className="text-xs text-gray-400 mt-1">Size: {item.size}</p>
                         <p className="text-[#1B7A53] font-bold mt-1">₹{item.price}</p>
                       </div>
 
@@ -85,7 +90,7 @@ export default function CartDrawer({ isOpen, onClose, onCheckout }: CartDrawerPr
                       <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center gap-3 bg-black/40 rounded-lg px-2 py-1">
                           <button
-                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            onClick={() => updateQuantity(getCartItemKey(item), item.quantity - 1)}
                             className="text-gray-400 hover:text-white disabled:opacity-50"
                             disabled={item.quantity <= 1}
                           >
@@ -93,14 +98,14 @@ export default function CartDrawer({ isOpen, onClose, onCheckout }: CartDrawerPr
                           </button>
                           <span className="text-sm w-4 text-center">{item.quantity}</span>
                           <button
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            onClick={() => updateQuantity(getCartItemKey(item), item.quantity + 1)}
                             className="text-gray-400 hover:text-white"
                           >
                             <Plus size={14} />
                           </button>
                         </div>
                         <button
-                          onClick={() => removeItem(item.id)}
+                          onClick={() => removeItem(getCartItemKey(item))}
                           className="text-red-500/80 hover:text-red-500 p-1"
                           aria-label="Remove item"
                         >

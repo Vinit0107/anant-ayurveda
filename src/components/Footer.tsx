@@ -1,40 +1,59 @@
 'use client';
 
-import React from 'react';
 import { motion } from 'framer-motion';
-import { SendHorizonal } from 'lucide-react';
+import { MessageCircle, SendHorizonal } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import footerData from '@/data/footer.json';
-import { FooterData } from '@/types';
+import type { FooterData } from '@/types';
 
 const data = footerData as FooterData;
 
-/** Inline SVG social icons since lucide-react doesn't include brand icons */
-const socialIcons: Record<string, React.ReactNode> = {
-  Instagram: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-    </svg>
-  ),
-  Facebook: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-    </svg>
-  ),
-  Twitter: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
-    </svg>
-  ),
-};
-
 /**
- * Site footer with contact info, links, and newsletter.
+ * Site footer with contact details, links, and WhatsApp contact form.
  * 4-column responsive layout.
  */
 export default function Footer() {
+  const [contact, setContact] = useState({ name: '', email: '', message: '' });
+  const [contactResult, setContactResult] = useState<{
+    type: 'success' | 'error';
+    message: string;
+    whatsappUrl?: string;
+  } | null>(null);
+
+  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const phoneNumber = data.phone.replace(/\D/g, '');
+
+    if (
+      !contact.name.trim() ||
+      !contact.message.trim() ||
+      (contact.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email))
+    ) {
+      setContactResult({ type: 'error', message: 'Enter your name, a valid email if provided, and a message.' });
+      return;
+    }
+
+    if (!/^\d{10,15}$/.test(phoneNumber)) {
+      setContactResult({ type: 'error', message: 'The contact number is unavailable. Please use the phone link.' });
+      return;
+    }
+
+    const details = [
+      'Hello Anant Ayurveda,',
+      `Name: ${contact.name.trim()}`,
+      ...(contact.email.trim() ? [`Email: ${contact.email.trim()}`] : []),
+      `Message: ${contact.message.trim()}`,
+    ].join('\n');
+
+    setContactResult({
+      type: 'success',
+      message: 'Your message is ready. Continue in WhatsApp to send it.',
+      whatsappUrl: `https://wa.me/${phoneNumber}?text=${encodeURIComponent(details)}`,
+    });
+  };
+
   return (
     <footer id="contact" className="bg-[#0C0C0C] border-t border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
@@ -42,49 +61,47 @@ export default function Footer() {
           {/* Column 1 - Logo & Contact */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              {/* Leaf icon */}
-              <div className="w-8 h-8 rounded-full bg-[#1B7A53] flex items-center justify-center flex-shrink-0">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22.25C7.76 17.08 9.9 11.42 17 8Z"
-                    fill="white"
-                  />
-                  <path
-                    d="M12.82 5.58C14.08 4.32 15.92 3.71 17.82 3.82C17.93 5.72 17.32 7.56 16.06 8.82C14.8 10.08 12.96 10.69 11.06 10.58C10.95 8.68 11.56 6.84 12.82 5.58Z"
-                    fill="white"
-                  />
-                </svg>
-              </div>
-              <span className="text-sm font-bold tracking-wide">
-                <span className="text-[#1B7A53] font-extrabold">ANANT</span>
-                <span className="text-[#1B7A53] font-normal ml-1">AYURVEDA</span>
-              </span>
+              <Image
+                src="/anant-ayurveda-logo.svg"
+                alt={data.logo}
+                width={240}
+                height={64}
+                unoptimized
+                className="h-auto w-40"
+              />
             </div>
 
-            <p className="text-gray-500 text-xs leading-relaxed">
-              {data.address}
-            </p>
+            <h4 className="mb-2 text-white text-sm font-semibold tracking-wider uppercase">CONTACT</h4>
+            <address className="not-italic text-gray-500 text-xs leading-relaxed">
+              <p>{data.address}</p>
+              <p className="mt-1">
+                <a href={`tel:${data.phone.replace(/[^\d+]/g, '')}`} className="hover:text-white">
+                  {data.phone}
+                </a>
+              </p>
+              <p className="mt-1">
+                <a href={`mailto:${data.email}`} className="hover:text-white">
+                  {data.email}
+                </a>
+              </p>
+            </address>
 
             {/* Social icons */}
             <div className="flex gap-3 mt-4">
               {data.socialLinks.map((social) => {
-                const icon = socialIcons[social.icon];
                 return (
                   <motion.a
                     key={social.id}
                     href={social.href}
-                    className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-gray-400 hover:text-white hover:border-white/50 transition-colors"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-2 rounded-full border border-white/20 px-3 text-gray-400 hover:text-white hover:border-white/50 transition-colors"
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.95 }}
                     aria-label={social.platform}
                   >
-                    {icon}
+                    <MessageCircle size={14} aria-hidden="true" />
+                    <span className="text-xs">WhatsApp</span>
                   </motion.a>
                 );
               })}
@@ -129,7 +146,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 4 - Newsletter */}
+          {/* Column 4 - Contact Form */}
           <div>
             <h4 className="text-white text-sm font-semibold tracking-wider uppercase mb-4">
               {data.newsletter.heading}
@@ -137,21 +154,69 @@ export default function Footer() {
             <p className="text-gray-400 text-sm mb-4">
               {data.newsletter.description}
             </p>
-            <div className="flex items-center">
+            <form onSubmit={handleContactSubmit} noValidate className="space-y-3">
+              <input
+                aria-label="Your name"
+                autoComplete="name"
+                maxLength={80}
+                required
+                value={contact.name}
+                onChange={(event) => {
+                  setContact({ ...contact, name: event.target.value });
+                  setContactResult(null);
+                }}
+                placeholder="Your name"
+                className="w-full rounded-lg border border-white/10 bg-[#1A1A1A] px-4 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#1B7A53] focus:outline-none"
+              />
               <input
                 type="email"
-                placeholder="Email Address"
-                className="flex-1 bg-[#1A1A1A] text-white text-sm px-4 py-2.5 rounded-l-full border border-white/10 border-r-0 focus:outline-none focus:border-[#1B7A53] placeholder:text-gray-500"
+                aria-label="Your email (optional)"
+                autoComplete="email"
+                maxLength={254}
+                value={contact.email}
+                onChange={(event) => {
+                  setContact({ ...contact, email: event.target.value });
+                  setContactResult(null);
+                }}
+                placeholder="Your email (optional)"
+                className="w-full rounded-lg border border-white/10 bg-[#1A1A1A] px-4 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#1B7A53] focus:outline-none"
+              />
+              <textarea
+                aria-label="Your message"
+                maxLength={1000}
+                required
+                value={contact.message}
+                onChange={(event) => {
+                  setContact({ ...contact, message: event.target.value });
+                  setContactResult(null);
+                }}
+                placeholder="Your message"
+                rows={3}
+                className="w-full resize-y rounded-lg border border-white/10 bg-[#1A1A1A] px-4 py-2.5 text-sm text-white placeholder:text-gray-500 focus:border-[#1B7A53] focus:outline-none"
               />
               <motion.button
-                className="bg-[#1B7A53] text-white p-2.5 rounded-r-full hover:bg-[#166040] transition-colors"
+                type="submit"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B7A53] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#166040]"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                aria-label="Subscribe to newsletter"
               >
-                <SendHorizonal size={18} />
+                <SendHorizonal size={18} aria-hidden="true" />
+                <span>Prepare WhatsApp message</span>
               </motion.button>
-            </div>
+              {contactResult && (
+                <div
+                  role={contactResult.type === 'error' ? 'alert' : 'status'}
+                  className={contactResult.type === 'error' ? 'text-sm text-red-400' : 'text-sm text-green-400'}
+                >
+                  <p>{contactResult.message}</p>
+                  {contactResult.whatsappUrl && (
+                    <a href={contactResult.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block underline">
+                      Continue to WhatsApp
+                    </a>
+                  )}
+                </div>
+              )}
+            </form>
           </div>
         </div>
 

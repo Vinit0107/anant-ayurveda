@@ -1,39 +1,45 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Package, Truck, CheckCircle, Clock } from 'lucide-react';
 import Image from 'next/image';
 
+type OrderItem = { id: string; quantity: number; price: number; size?: string | null; product: { name: string; image: string } };
+type CustomerOrder = {
+  id: string;
+  status: string;
+  createdAt: string;
+  total: number;
+  trackingNumber?: string | null;
+  courier?: string | null;
+  items: OrderItem[];
+};
+
 export default function MyOrdersPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
+
+  const fetchOrders = useCallback(async (): Promise<CustomerOrder[]> => {
+    const res = await fetch('/api/orders/me');
+    if (!res.ok) throw new Error('Failed to fetch orders');
+    return await res.json() as CustomerOrder[];
+  }, []);
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/');
-    } else if (status === 'authenticated') {
-      fetchOrders();
+    if (status === 'unauthenticated') router.push('/');
+    else if (status === 'authenticated') {
+      void fetchOrders()
+        .then(setOrders)
+        .catch(() => setFetchError('Unable to load your orders. Please try again later.'))
+        .finally(() => setIsLoading(false));
     }
-  }, [status, router]);
-
-  const fetchOrders = async () => {
-    try {
-      const res = await fetch('/api/orders/me');
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [status, router, fetchOrders]);
 
   const getProgressWidth = (status: string) => {
     switch (status) {
@@ -62,11 +68,13 @@ export default function MyOrdersPage() {
         <h1 className="text-3xl md:text-4xl font-playfair font-bold text-[#1B7A53] mb-2">My Orders</h1>
         <p className="text-gray-400 mb-12">Track your recent purchases and delivery status</p>
 
-        {orders.length === 0 ? (
+        {fetchError ? (
+          <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-center text-red-300">{fetchError}</p>
+        ) : orders.length === 0 ? (
           <div className="bg-[#111111] p-12 rounded-2xl border border-white/5 text-center flex flex-col items-center">
             <Package size={48} className="text-gray-600 mb-4" />
             <h3 className="text-xl font-semibold mb-2">No orders found</h3>
-            <p className="text-gray-500 mb-6">Looks like you haven't made any purchases yet.</p>
+            <p className="text-gray-500 mb-6">Looks like you haven&apos;t made any purchases yet.</p>
             <button onClick={() => router.push('/')} className="bg-[#1B7A53] text-white px-6 py-3 rounded-xl uppercase tracking-wider font-semibold hover:bg-[#166040] transition-colors">Start Shopping</button>
           </div>
         ) : (
@@ -155,14 +163,14 @@ export default function MyOrdersPage() {
                   <div className="mt-8">
                     <h4 className="text-sm font-bold uppercase tracking-wider text-gray-500 mb-4">Items in this order</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {order.items.map((item: any) => (
+                      {order.items.map((item) => (
                         <div key={item.id} className="flex gap-4 items-center bg-[#1A1A1A] p-3 rounded-xl border border-white/5">
                           <div className="relative w-16 h-16 bg-white/5 rounded-lg overflow-hidden flex-shrink-0">
                             <Image src={item.product.image} alt={item.product.name} fill className="object-contain p-2" />
                           </div>
                           <div>
                             <h4 className="text-sm font-medium text-white line-clamp-1">{item.product.name}</h4>
-                            <p className="text-xs text-gray-400 mt-1">Qty: {item.quantity} × ₹{item.price}</p>
+                            <p className="text-xs text-gray-400 mt-1">{item.size ? `Size: ${item.size} · ` : ''}Qty: {item.quantity} × ₹{item.price}</p>
                           </div>
                         </div>
                       ))}

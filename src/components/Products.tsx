@@ -1,11 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import Image from 'next/image';
 import productsData from '@/data/products.json';
-import { Product } from '@/types';
-
+import type { Product, ProductVariant } from '@/types';
 import { useCartStore } from '@/store/useCartStore';
 
 const products = productsData as Product[];
@@ -18,11 +17,7 @@ export default function Products() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-50px' });
   const addItem = useCartStore((state) => state.addItem);
-
-  const handleAddToCart = (product: Product) => {
-    addItem(product);
-    // Optional: show a toast notification here
-  };
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, ProductVariant>>({});
 
   return (
     <section id="products" className="bg-[#0C0C0C] py-16 lg:py-24">
@@ -43,7 +38,13 @@ export default function Products() {
 
         {/* Product cards grid */}
         <div ref={ref} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-          {products.map((product, index) => (
+          {products.map((product, index) => {
+            const variants = product.variants?.length
+              ? product.variants
+              : [{ size: product.size, price: product.price }];
+            const selectedVariant = selectedVariants[product.id] ?? variants[0];
+
+            return (
             <motion.div
               key={product.id}
               className="bg-[#1A1A1A] rounded-xl overflow-hidden group"
@@ -75,6 +76,27 @@ export default function Products() {
                 <h3 className="text-white font-bold text-sm uppercase tracking-wide">
                   {product.name}
                 </h3>
+                {variants.length > 1 ? (
+                  <div className="mt-3 flex items-center gap-2">
+                    <label htmlFor={`size-${product.id}`} className="text-gray-400 text-xs">Size:</label>
+                    <select
+                      id={`size-${product.id}`}
+                      aria-label={`Choose size for ${product.name}`}
+                      value={selectedVariant.size}
+                      onChange={(event) => {
+                        const variant = variants.find((option) => option.size === event.target.value);
+                        if (variant) setSelectedVariants((current) => ({ ...current, [product.id]: variant }));
+                      }}
+                      className="rounded border border-white/20 bg-[#111111] px-2 py-1 text-xs text-white focus:border-[#1B7A53] focus:outline-none"
+                    >
+                      {variants.map((variant) => (
+                        <option key={variant.size} value={variant.size}>{variant.size} — ₹{variant.price}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <p className="text-gray-400 text-xs mt-2">Size: {selectedVariant.size}</p>
+                )}
                 <p className="text-gray-500 text-xs mt-2 leading-relaxed line-clamp-2">
                   {product.description}
                 </p>
@@ -82,11 +104,13 @@ export default function Products() {
                 {/* Price and Add to Cart */}
                 <div className="flex items-center justify-between mt-5">
                   <p className="text-white text-xl font-bold">
-                    ₹{product.price}
+                    ₹{selectedVariant.price}
                   </p>
                   <motion.button
-                    onClick={() => handleAddToCart(product)}
-                    className="border border-white/30 text-white text-[11px] uppercase tracking-wider px-4 py-2 rounded hover:bg-white/10 transition-colors duration-300 cursor-pointer z-10"
+                    type="button"
+                    onClick={() => addItem(product, selectedVariant)}
+                    aria-label={`Add ${product.name} to cart`}
+                    className="border border-white/30 text-white text-[11px] uppercase tracking-wider px-4 py-2 rounded hover:bg-white/10 transition-colors duration-300"
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                   >
@@ -95,8 +119,12 @@ export default function Products() {
                 </div>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
+        <p className="mx-auto mt-8 max-w-4xl text-center text-xs leading-relaxed text-gray-500">
+          These products are not intended to diagnose, treat, cure, or prevent disease. For medical concerns, consult a qualified healthcare professional.
+        </p>
       </div>
     </section>
   );

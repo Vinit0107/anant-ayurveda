@@ -13,7 +13,7 @@ export default function TermsPage() {
       sections={[
         {
           heading: "About these terms",
-          paragraphs: ["By using this website or placing an order, you agree to these Terms of Service, our Shipping Policy, Returns & Exchanges policy, and Privacy Policy. The website is operated by Anant Naturals (Kutir Udyog), selling under the Anant Ayurveda brand."],
+          paragraphs: ["By using this website or placing an order, you agree to these Terms of Service, our Shipping Policy, Returns & Exchanges policy, and Privacy Policy. The website is operated by Anant Naturals (Kutir Udyog), selling under the Anant Ayurveda brand. Last updated: December 2026."],
         },
         {
           heading: "Products and pricing",

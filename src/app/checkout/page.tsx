@@ -3,10 +3,37 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useCartStore } from '@/store/useCartStore';
+import { getCartItemKey, useCartStore } from '@/store/useCartStore';
 import Image from 'next/image';
 import Script from 'next/script';
 import { motion } from 'framer-motion';
+
+type RazorpaySuccess = {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+};
+type RazorpayFailure = { error: { description: string } };
+type RazorpayOptions = {
+  key: string | undefined;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  handler: (response: RazorpaySuccess) => Promise<void>;
+  prefill: { name: string; email: string; contact: string };
+  theme: { color: string };
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => {
+      on: (event: 'payment.failed', handler: (response: RazorpayFailure) => void) => void;
+      open: () => void;
+    };
+  }
+}
 
 export default function CheckoutPage() {
   const { data: session, status } = useSession();
@@ -50,17 +77,17 @@ export default function CheckoutPage() {
 
       if (!res.ok) throw new Error('Failed to initialize payment');
       
-      const orderData = await res.json();
+      const orderData = await res.json() as { amount: number; currency: string; id: string };
 
       // 2. Open Razorpay Modal
-      const options = {
+      const options: RazorpayOptions = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'Anant Ayurveda',
         description: 'Store Purchase',
         order_id: orderData.id,
-        handler: async function (response: any) {
+        handler: async function (response) {
           // 3. On success, verify signature and save to database
           const verifyRes = await fetch('/api/checkout/success', {
             method: 'POST',
@@ -93,8 +120,9 @@ export default function CheckoutPage() {
         },
       };
 
-      const rzp = new (window as any).Razorpay(options);
-      rzp.on('payment.failed', function (response: any) {
+      if (!window.Razorpay) throw new Error('Razorpay checkout is unavailable');
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', function (response) {
         alert(`Payment Failed: ${response.error.description}`);
       });
       rzp.open();
@@ -132,29 +160,29 @@ export default function CheckoutPage() {
               
               <form id="checkout-form" onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Street Address</label>
-                  <input required type="text" name="address" value={formData.address} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="123 Main St, Apt 4B" />
+                  <label htmlFor="checkout-address" className="block text-sm font-medium text-gray-400 mb-2">Street Address</label>
+                  <input id="checkout-address" required type="text" name="address" value={formData.address} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="123 Main St, Apt 4B" />
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">City</label>
-                    <input required type="text" name="city" value={formData.city} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="Mumbai" />
+                    <label htmlFor="checkout-city" className="block text-sm font-medium text-gray-400 mb-2">City</label>
+                    <input id="checkout-city" required type="text" name="city" value={formData.city} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="Mumbai" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">State</label>
-                    <input required type="text" name="state" value={formData.state} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="Maharashtra" />
+                    <label htmlFor="checkout-state" className="block text-sm font-medium text-gray-400 mb-2">State</label>
+                    <input id="checkout-state" required type="text" name="state" value={formData.state} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="Maharashtra" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">PIN Code / ZIP</label>
-                    <input required type="text" name="zipCode" value={formData.zipCode} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="400001" />
+                    <label htmlFor="checkout-zip" className="block text-sm font-medium text-gray-400 mb-2">PIN Code / ZIP</label>
+                    <input id="checkout-zip" required type="text" name="zipCode" value={formData.zipCode} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="400001" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">Phone Number</label>
-                    <input required type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="+91 98765 43210" />
+                    <label htmlFor="checkout-phone" className="block text-sm font-medium text-gray-400 mb-2">Phone Number</label>
+                    <input id="checkout-phone" required type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className="w-full bg-[#1A1A1A] border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-[#1B7A53] transition-colors" placeholder="+91 98765 43210" />
                   </div>
                 </div>
               </form>
@@ -181,13 +209,13 @@ export default function CheckoutPage() {
               
               <div className="space-y-4 mb-6 max-h-[40vh] overflow-y-auto pr-2">
                 {items.map((item) => (
-                  <div key={item.id} className="flex gap-4 items-center">
+                  <div key={getCartItemKey(item)} className="flex gap-4 items-center">
                     <div className="relative w-16 h-16 bg-white/5 rounded-lg overflow-hidden flex-shrink-0">
                       <Image src={item.image} alt={item.name} fill className="object-contain p-2" />
                     </div>
                     <div className="flex-1">
                       <h4 className="text-sm font-medium text-gray-200 line-clamp-1">{item.name}</h4>
-                      <p className="text-xs text-gray-400">Qty: {item.quantity}</p>
+                      <p className="text-xs text-gray-400">Size: {item.size} · Qty: {item.quantity}</p>
                     </div>
                     <div className="text-sm font-bold text-white">₹{item.price * item.quantity}</div>
                   </div>

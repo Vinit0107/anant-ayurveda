@@ -1,44 +1,59 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Package, Truck, CheckCircle, RefreshCcw } from 'lucide-react';
+import { Truck, CheckCircle, RefreshCcw } from 'lucide-react';
+
+type AdminOrderItem = { id: string; quantity: number; price: number; size?: string | null; product: { name: string } };
+type AdminOrder = {
+  id: string;
+  createdAt: string;
+  status: string;
+  user: { name: string; email: string };
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zipCode?: string | null;
+  items: AdminOrderItem[];
+  total: number;
+  courier?: string | null;
+  trackingNumber?: string | null;
+};
 
 export default function AdminOrdersPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (status === 'unauthenticated') {
+  const fetchOrders = useCallback(async (): Promise<AdminOrder[]> => {
+    const res = await fetch('/api/admin/orders');
+    if (res.status === 403) {
       router.push('/');
-    } else if (status === 'authenticated') {
-      fetchOrders();
+      throw new Error('Not authorized');
     }
-  }, [status, router]);
+    if (!res.ok) throw new Error('Failed to fetch orders');
+    return await res.json() as AdminOrder[];
+  }, [router]);
 
-  const fetchOrders = async () => {
-    try {
-      const res = await fetch('/api/admin/orders');
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data);
-      } else if (res.status === 403) {
-        alert('You are not authorized to view this page.');
-        router.push('/');
-      }
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
-    } finally {
-      setIsLoading(false);
+  useEffect(() => {
+    if (status === 'unauthenticated') router.push('/');
+    else if (status === 'authenticated') {
+      void fetchOrders()
+        .then(setOrders)
+        .catch((error: unknown) => setFetchError(error instanceof Error && error.message === 'Not authorized'
+          ? 'You are not authorized to view this page.'
+          : 'Unable to load orders. Please try again later.'))
+        .finally(() => setIsLoading(false));
     }
-  };
+  }, [status, router, fetchOrders]);
 
-  const handleUpdate = async (orderId: string, currentData: any) => {
+  const handleUpdate = async (orderId: string) => {
     setIsUpdating(orderId);
     try {
       const form = document.getElementById(`form-${orderId}`) as HTMLFormElement;
@@ -55,7 +70,7 @@ export default function AdminOrdersPage() {
 
       if (res.ok) {
         alert('Order updated successfully!');
-        fetchOrders();
+        setOrders(await fetchOrders());
       } else {
         alert('Failed to update order');
       }
@@ -85,7 +100,9 @@ export default function AdminOrdersPage() {
         <h1 className="text-3xl md:text-4xl font-playfair font-bold text-[#1B7A53] mb-2">Admin Dashboard</h1>
         <p className="text-gray-400 mb-12">Manage and track customer orders</p>
 
-        {orders.length === 0 ? (
+        {fetchError ? (
+          <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-center text-red-300">{fetchError}</p>
+        ) : orders.length === 0 ? (
           <div className="bg-[#111111] p-12 rounded-2xl border border-white/5 text-center text-gray-500">
             No orders have been placed yet.
           </div>
@@ -118,9 +135,9 @@ export default function AdminOrdersPage() {
                   <div className="pt-4 border-t border-white/10">
                     <p className="text-sm font-semibold mb-2">Order Items:</p>
                     <ul className="space-y-1">
-                      {order.items.map((item: any) => (
+                      {order.items.map((item) => (
                         <li key={item.id} className="text-sm text-gray-400">
-                          {item.quantity}x {item.product.name} - ₹{item.price * item.quantity}
+                          {item.quantity}x {item.product.name}{item.size ? ` (${item.size})` : ''} - ₹{item.price * item.quantity}
                         </li>
                       ))}
                     </ul>
@@ -134,7 +151,7 @@ export default function AdminOrdersPage() {
                     <Truck size={16} /> Manage Fulfillment
                   </h3>
                   
-                  <form id={`form-${order.id}`} className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleUpdate(order.id, order); }}>
+                  <form id={`form-${order.id}`} className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleUpdate(order.id); }}>
                     <div>
                       <label className="block text-xs font-medium text-gray-400 mb-1">Update Status</label>
                       <select name="status" defaultValue={order.status} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#1B7A53]">

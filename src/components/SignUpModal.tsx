@@ -24,46 +24,57 @@ export default function SignUpModal({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const resetForm = () => {
+    setName('');
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setError('');
+    setSuccess('');
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  const handleSwitchToLogin = () => {
+    resetForm();
+    onSwitchToLogin();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
     if (password !== confirmPassword) {
-      setError("Passwords do not match!");
+      setError('Passwords do not match.');
       return;
     }
 
     setIsLoading(true);
-
     try {
-      const res = await fetch('/api/auth/register', {
+      const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),
       });
+      const result = await response.json() as { error?: string };
 
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || 'Registration failed');
-        setIsLoading(false);
+      if (!response.ok) {
+        setError(result.error ?? 'Unable to create account. Please try again.');
         return;
       }
 
-      // Success
-      alert("Account created successfully! Please sign in.");
-      
-      // Clear form
+      setSuccess('Account created. Please sign in.');
       setName('');
       setEmail('');
       setPassword('');
       setConfirmPassword('');
-      
-      // Switch to login
-      onSwitchToLogin();
-    } catch (err) {
-      setError('An error occurred. Please try again.');
+    } catch {
+      setError('Unable to create account. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -82,7 +93,7 @@ export default function SignUpModal({
           {/* Backdrop */}
           <motion.div
             className="absolute inset-0 bg-black/60 modal-overlay"
-            onClick={onClose}
+            onClick={handleClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -90,6 +101,9 @@ export default function SignUpModal({
 
           {/* Modal */}
           <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="signup-heading"
             className="relative bg-white rounded-xl w-full max-w-md p-8 sm:p-10 shadow-2xl max-h-[90vh] overflow-y-auto"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -98,7 +112,8 @@ export default function SignUpModal({
           >
             {/* Close button */}
             <button
-              onClick={onClose}
+              type="button"
+              onClick={handleClose}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
               aria-label="Close modal"
             >
@@ -106,27 +121,27 @@ export default function SignUpModal({
             </button>
 
             {/* Heading */}
-            <h2 className="font-playfair text-2xl sm:text-3xl font-semibold text-gray-900 text-center">
+            <h2 id="signup-heading" className="font-playfair text-2xl sm:text-3xl font-semibold text-gray-900 text-center">
               Create Account
             </h2>
             <p className="text-gray-500 text-sm text-center mt-2">
               Join us and explore Ayurvedic wellness
             </p>
 
-            {error && (
-              <div className="mt-4 p-3 bg-red-100 text-red-600 text-sm rounded-lg text-center">
-                {error}
-              </div>
-            )}
+            {error && <p role="alert" className="mt-4 rounded-lg bg-red-100 p-3 text-center text-sm text-red-700">{error}</p>}
+            {success && <p role="status" className="mt-4 rounded-lg bg-green-100 p-3 text-center text-sm text-green-800">{success}</p>}
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               {/* Full Name */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
+                <label htmlFor="signup-name" className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
                   FULL NAME
                 </label>
                 <input
+                  id="signup-name"
+                  name="name"
                   type="text"
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="John Doe"
@@ -137,11 +152,14 @@ export default function SignUpModal({
 
               {/* Email */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
+                <label htmlFor="signup-email" className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
                   EMAIL ADDRESS
                 </label>
                 <input
+                  id="signup-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
@@ -152,14 +170,18 @@ export default function SignUpModal({
 
               {/* Password */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
+                <label htmlFor="signup-password" className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
                   PASSWORD
                 </label>
                 <input
+                  id="signup-password"
+                  name="password"
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Create a password"
                   className="w-full bg-gray-100 text-gray-900 rounded-lg py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#1B7A53] placeholder:text-gray-400"
                   required
                 />
@@ -167,14 +189,18 @@ export default function SignUpModal({
 
               {/* Confirm Password */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
+                <label htmlFor="signup-confirm-password" className="block text-xs font-semibold text-gray-700 tracking-wider uppercase mb-2">
                   CONFIRM PASSWORD
                 </label>
                 <input
+                  id="signup-confirm-password"
+                  name="confirmPassword"
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Confirm your password"
                   className="w-full bg-gray-100 text-gray-900 rounded-lg py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#1B7A53] placeholder:text-gray-400"
                   required
                 />
@@ -183,7 +209,7 @@ export default function SignUpModal({
               {/* Sign Up button */}
               <motion.button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || Boolean(success)}
                 className="w-full bg-[#1B4D3E] text-white py-3 rounded-lg uppercase text-sm tracking-wider font-semibold hover:bg-[#163D32] transition-colors disabled:opacity-70"
                 whileHover={isLoading ? {} : { scale: 1.02 }}
                 whileTap={isLoading ? {} : { scale: 0.98 }}
@@ -196,7 +222,8 @@ export default function SignUpModal({
             <p className="text-center text-gray-600 text-sm mt-6">
               Already have an account?{' '}
               <button
-                onClick={onSwitchToLogin}
+                type="button"
+                onClick={handleSwitchToLogin}
                 className="text-[#1B7A53] font-semibold hover:underline"
               >
                 Sign In

@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 
 const prisma = new PrismaClient();
+type CheckoutItem = { id: string; quantity: number; price: number; size?: string };
 
 export async function POST(req: Request) {
   try {
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const { items, total } = await req.json();
+    const { items, total } = await req.json() as { items: CheckoutItem[]; total: number };
 
     if (!items || items.length === 0) {
       return NextResponse.json({ error: 'Cart is empty' }, { status: 400 });
@@ -34,10 +35,11 @@ export async function POST(req: Request) {
         total: total,
         status: 'COMPLETED', // Simulated successful payment
         items: {
-          create: items.map((item: any) => ({
+          create: items.map((item) => ({
             productId: item.id,
             quantity: item.quantity,
             price: item.price,
+            size: item.size,
           })),
         },
       },

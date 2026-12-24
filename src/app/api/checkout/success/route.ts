@@ -5,6 +5,8 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient();
+type CheckoutItem = { id: string; quantity: number; price: number; size?: string };
+type ShippingAddress = { address: string; city: string; state: string; zipCode: string; phone: string };
 
 export async function POST(req: Request) {
   try {
@@ -14,14 +16,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { 
+    const {
       razorpay_payment_id, 
       razorpay_order_id, 
       razorpay_signature,
       items,
       total,
       shippingAddress 
-    } = await req.json();
+    } = await req.json() as {
+      razorpay_payment_id: string;
+      razorpay_order_id: string;
+      razorpay_signature: string;
+      items: CheckoutItem[];
+      total: number;
+      shippingAddress: ShippingAddress;
+    };
 
     // Verify Signature
     const secret = process.env.RAZORPAY_KEY_SECRET as string;
@@ -52,10 +61,11 @@ export async function POST(req: Request) {
         zipCode: shippingAddress.zipCode,
         phone: shippingAddress.phone,
         items: {
-          create: items.map((item: any) => ({
+          create: items.map((item) => ({
             productId: item.id,
             quantity: item.quantity,
             price: item.price,
+            size: item.size,
           })),
         },
       },
