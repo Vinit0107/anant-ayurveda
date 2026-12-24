@@ -1,44 +1,70 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Package, Truck, CheckCircle, RefreshCcw } from 'lucide-react';
+import { Truck, CheckCircle, RefreshCcw } from 'lucide-react';
+
+type AdminOrderItem = { id: string; quantity: number; price: number; size?: string | null; product: { name: string } };
+type AdminOrder = {
+  id: string;
+  createdAt: string;
+  status: string;
+  user: { name: string; email: string };
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zipCode?: string | null;
+  items: AdminOrderItem[];
+  total: number;
+  courier?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  deliveryNote?: string | null;
+  deliveryMethod?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  amountDue?: number;
+  cashCollectedAt?: string | null;
+  estimatedDelivery?: string | null;
+  feedbackRating?: number | null;
+  feedbackComment?: string | null;
+};
+const STATUSES = ['PAYMENT_PENDING', 'PAYMENT_FAILED', 'ORDER_PLACED', 'READY_TO_SHIP', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'];
 
 export default function AdminOrdersPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (status === 'unauthenticated') {
+  const fetchOrders = useCallback(async (): Promise<AdminOrder[]> => {
+    const res = await fetch('/api/admin/orders');
+    if (res.status === 403) {
       router.push('/');
-    } else if (status === 'authenticated') {
-      fetchOrders();
+      throw new Error('Not authorized');
     }
-  }, [status, router]);
+    if (!res.ok) throw new Error('Failed to fetch orders');
+    return await res.json() as AdminOrder[];
+  }, [router]);
 
-  const fetchOrders = async () => {
-    try {
-      const res = await fetch('/api/admin/orders');
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data);
-      } else if (res.status === 403) {
-        alert('You are not authorized to view this page.');
-        router.push('/');
-      }
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
-    } finally {
-      setIsLoading(false);
+  useEffect(() => {
+    if (status === 'unauthenticated') router.push('/');
+    else if (status === 'authenticated') {
+      void fetchOrders()
+        .then(setOrders)
+        .catch((error: unknown) => setFetchError(error instanceof Error && error.message === 'Not authorized'
+          ? 'You are not authorized to view this page.'
+          : 'Unable to load orders. Please try again later.'))
+        .finally(() => setIsLoading(false));
     }
-  };
+  }, [status, router, fetchOrders]);
 
-  const handleUpdate = async (orderId: string, currentData: any) => {
+  const handleUpdate = async (orderId: string) => {
     setIsUpdating(orderId);
     try {
       const form = document.getElementById(`form-${orderId}`) as HTMLFormElement;
@@ -46,18 +72,23 @@ export default function AdminOrdersPage() {
       const status = formData.get('status');
       const courier = formData.get('courier');
       const trackingNumber = formData.get('trackingNumber');
+      const trackingUrl = formData.get('trackingUrl');
+      const deliveryNote = formData.get('deliveryNote');
+      const deliveryMethod = formData.get('deliveryMethod');
+      const estimatedDelivery = formData.get('estimatedDelivery');
+      const markCashCollected = formData.get('markCashCollected') === 'on';
 
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, courier, trackingNumber }),
+        body: JSON.stringify({ status, courier, trackingNumber, trackingUrl, deliveryNote, deliveryMethod, estimatedDelivery, markCashCollected }),
       });
 
       if (res.ok) {
-        alert('Order updated successfully!');
-        fetchOrders();
+        setOrders(await fetchOrders());
       } else {
-        alert('Failed to update order');
+        const d = await res.json().catch(() => ({})) as { error?: string };
+        alert(d.error || 'Failed to update order');
       }
     } catch (error) {
       console.error('Update failed:', error);
@@ -67,15 +98,9 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'PAID': return <span className="bg-blue-500/20 text-blue-400 px-2 py-1 rounded text-xs font-bold">PAID</span>;
-      case 'PROCESSING': return <span className="bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded text-xs font-bold">PROCESSING</span>;
-      case 'SHIPPED': return <span className="bg-purple-500/20 text-purple-400 px-2 py-1 rounded text-xs font-bold">SHIPPED</span>;
-      case 'DELIVERED': return <span className="bg-green-500/20 text-green-400 px-2 py-1 rounded text-xs font-bold">DELIVERED</span>;
-      default: return <span className="bg-gray-500/20 text-gray-400 px-2 py-1 rounded text-xs font-bold">{status}</span>;
-    }
-  };
+  const getStatusBadge = (status: string) => (
+    <span className="bg-[#1B7A53]/20 text-[#2ECC71] px-2 py-1 rounded text-xs font-bold">{status.replaceAll('_', ' ')}</span>
+  );
 
   if (isLoading) return <div className="min-h-screen bg-[#0C0C0C] text-white p-12 text-center mt-24 flex items-center justify-center"><RefreshCcw className="animate-spin text-[#1B7A53] mr-2" /> Loading Orders...</div>;
 
@@ -85,7 +110,9 @@ export default function AdminOrdersPage() {
         <h1 className="text-3xl md:text-4xl font-playfair font-bold text-[#1B7A53] mb-2">Admin Dashboard</h1>
         <p className="text-gray-400 mb-12">Manage and track customer orders</p>
 
-        {orders.length === 0 ? (
+        {fetchError ? (
+          <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-center text-red-300">{fetchError}</p>
+        ) : orders.length === 0 ? (
           <div className="bg-[#111111] p-12 rounded-2xl border border-white/5 text-center text-gray-500">
             No orders have been placed yet.
           </div>
@@ -118,13 +145,26 @@ export default function AdminOrdersPage() {
                   <div className="pt-4 border-t border-white/10">
                     <p className="text-sm font-semibold mb-2">Order Items:</p>
                     <ul className="space-y-1">
-                      {order.items.map((item: any) => (
+                      {order.items.map((item) => (
                         <li key={item.id} className="text-sm text-gray-400">
-                          {item.quantity}x {item.product.name} - ₹{item.price * item.quantity}
+                          {item.quantity}x {item.product.name}{item.size ? ` (${item.size})` : ''} - ₹{item.price * item.quantity}
                         </li>
                       ))}
                     </ul>
                     <p className="font-bold text-[#1B7A53] mt-3">Total: ₹{order.total}</p>
+                    {order.paymentMethod === 'COD' ? (
+                      order.paymentStatus === 'COD_PENDING' ? (
+                        <p className={`mt-2 rounded-lg border p-3 text-sm font-semibold ${order.status === 'DELIVERED' ? 'border-red-500/50 bg-red-500/10 text-red-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'}`}>
+                          COD — ₹{order.amountDue ?? order.total} cash to collect{order.status === 'DELIVERED' ? ' (DELIVERED BUT UNPAID)' : ' on delivery'}
+                        </p>
+                      ) : order.paymentStatus === 'PAID' ? (
+                        <p className="mt-2 text-sm text-gray-300">COD — cash collected{order.cashCollectedAt ? ` on ${new Date(order.cashCollectedAt).toLocaleDateString('en-IN')}` : ''} ✓</p>
+                      ) : (
+                        <p className="mt-2 text-sm text-gray-400">COD — {order.paymentStatus}</p>
+                      )
+                    ) : (
+                      <p className="mt-2 text-sm text-gray-400">Online payment (Razorpay): {order.paymentStatus}</p>
+                    )}
                   </div>
                 </div>
 
@@ -134,15 +174,11 @@ export default function AdminOrdersPage() {
                     <Truck size={16} /> Manage Fulfillment
                   </h3>
                   
-                  <form id={`form-${order.id}`} className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleUpdate(order.id, order); }}>
+                  <form id={`form-${order.id}`} className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleUpdate(order.id); }}>
                     <div>
                       <label className="block text-xs font-medium text-gray-400 mb-1">Update Status</label>
                       <select name="status" defaultValue={order.status} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-[#1B7A53]">
-                        <option value="PAID">PAID (Awaiting Processing)</option>
-                        <option value="PROCESSING">PROCESSING (Packing)</option>
-                        <option value="SHIPPED">SHIPPED (In Transit)</option>
-                        <option value="DELIVERED">DELIVERED (Complete)</option>
-                        <option value="CANCELLED">CANCELLED</option>
+                        {STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}
                       </select>
                     </div>
                     
@@ -157,7 +193,37 @@ export default function AdminOrdersPage() {
                       </div>
                     </div>
 
-                    <button 
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 mb-1">Delivery Method</label>
+                        <select name="deliveryMethod" defaultValue={order.deliveryMethod || 'COURIER'} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white">
+                          <option value="LOCAL">Local (own delivery)</option>
+                          <option value="COURIER">Courier (manual parcel)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 mb-1">Estimated Delivery</label>
+                        <input type="date" name="estimatedDelivery" defaultValue={order.estimatedDelivery ? order.estimatedDelivery.slice(0, 10) : ''} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-400 mb-1">Tracking URL (optional, https)</label>
+                      <input type="url" name="trackingUrl" defaultValue={order.trackingUrl || ''} placeholder="https://…" className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-400 mb-1">Delivery Note for Customer (optional)</label>
+                      <input type="text" name="deliveryNote" defaultValue={order.deliveryNote || ''} placeholder="e.g. Out for delivery today evening" maxLength={300} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
+                    </div>
+                    {order.paymentMethod === 'COD' && order.paymentStatus === 'COD_PENDING' && (
+                      <label className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+                        <input type="checkbox" name="markCashCollected" className="mt-0.5 h-4 w-4 accent-[#1B7A53]" />
+                        <span><strong>Cash collected (₹{order.amountDue ?? order.total})</strong><br />Required to mark this COD order Delivered. Audit-logged.</span>
+                      </label>
+                    )}
+                    {order.feedbackRating && (
+                      <p className="text-sm text-gray-300">Customer feedback: {'★'.repeat(order.feedbackRating)}{order.feedbackComment ? ` — ${order.feedbackComment}` : ''}</p>
+                    )}
+                    <button
                       type="submit" 
                       disabled={isUpdating === order.id}
                       className="w-full mt-4 bg-[#1B7A53] hover:bg-[#166040] text-white py-2.5 rounded-lg text-sm font-bold uppercase tracking-widest transition-colors disabled:opacity-50 flex justify-center items-center gap-2"

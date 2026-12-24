@@ -17,7 +17,7 @@ export default function PrivacyPolicyPage() {
         },
         {
           heading: "Information we collect",
-          paragraphs: ["When you create an account, place an order, or contact us, we collect information such as your name, email address, phone number, delivery address, order details, and messages you send us. Payment is processed by Razorpay; we do not collect or store your full card, UPI, or bank credentials on this website. We may also collect basic technical information such as device and browser type and pages visited, through cookies or analytics, to keep the site working and understand usage."],
+          paragraphs: ["When you create an account, place an order, or contact us, we collect information such as your name, email address, phone number, delivery address, order details, and messages you send us. Online payment is processed by Razorpay; we do not collect or store your full card, UPI, or bank credentials on this website. For local cash-on-delivery orders we record the amount due and whether cash was collected. We may also collect basic technical information such as device and browser type and pages visited, through cookies or analytics, to keep the site working and understand usage."],
         },
         {
           heading: "How we use information",

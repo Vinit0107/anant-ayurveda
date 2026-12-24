@@ -17,7 +17,7 @@ export default function ShippingPolicyPage() {
         },
         {
           heading: "Dispatch and delivery time",
-          paragraphs: ["Orders are usually dispatched within 1-2 business days of payment confirmation. Delivery is estimated at 4-7 business days after dispatch, depending on your location. These are estimates, not guarantees; delays can occur due to courier, weather, or local conditions. We will share tracking details once your order is dispatched, where available."],
+          paragraphs: ["Orders are usually dispatched within 1-2 business days of order confirmation. Delivery is estimated at 4-7 business days after dispatch, depending on your location. These are estimates, not guarantees; delays can occur due to courier, weather, or local conditions. We will share tracking details once your order is dispatched, where available. Cash on delivery is available for local delivery orders only, with no extra COD fee — please keep the order amount ready in cash at delivery. Courier orders must be paid online through Razorpay."],
         },
         {
           heading: "Shipping charges",
