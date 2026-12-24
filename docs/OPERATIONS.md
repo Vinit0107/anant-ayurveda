@@ -24,8 +24,15 @@ Out-of-area: book parcel manually (e.g. Shiprocket), enter courier, AWB,
 tracking URL and note in Admin; customer sees timeline in My Orders.
 
 ## Checkout options
-Razorpay online payment only (UPI/cards/netbanking/wallets), free shipping.
-No COD (per published policy). Server prices the cart; client totals ignored.
+Razorpay online payment (UPI/cards/netbanking/wallets) for all orders, free
+shipping, no COD fee. Cash on delivery (COD) is available for LOCAL delivery
+only (server-enforced: courier + COD is rejected). COD orders start
+ORDER_PLACED with paymentStatus COD_PENDING and amountDue = total. Admin marks
+"Cash collected" when delivering — required in the same save that marks the
+order DELIVERED, audit-logged as COD_CASH_COLLECTED, sets paymentStatus PAID,
+amountDue 0, cashCollectedAt. Cancelled/returned unpaid COD becomes COD_VOID
+with amountDue 0. COD orders cannot be switched to courier in Admin.
+Server prices the cart; client totals ignored.
 
 ## Forgot password
 Token link by email, 1 hour, single-use, hashed at rest, sessions invalidated

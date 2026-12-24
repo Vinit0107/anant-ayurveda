@@ -13,6 +13,9 @@ type CustomerOrder = {
   id: string;
   status: string;
   paymentStatus?: string;
+  paymentMethod?: string;
+  amountDue?: number;
+  cashCollectedAt?: string | null;
   deliveryMethod?: string;
   createdAt: string;
   total: number;
@@ -126,6 +129,15 @@ export default function MyOrdersPage() {
                         );
                       })}
                     </ol>
+                  )}
+                  {order.paymentMethod === 'COD' && (
+                    order.paymentStatus === 'COD_PENDING' ? (
+                      <p className={`rounded-xl border p-4 text-sm ${order.status === 'DELIVERED' ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-[#1B7A53]/30 bg-[#1B7A53]/10 text-gray-200'}`}>
+                        Cash on delivery: <strong>₹{order.amountDue ?? order.total} to pay</strong>{order.status === 'DELIVERED' ? ' — payment still pending, please contact us.' : ' when your order is delivered.'}
+                      </p>
+                    ) : order.paymentStatus === 'PAID' ? (
+                      <p className="rounded-xl border border-white/10 bg-[#1A1A1A] p-4 text-sm text-gray-300">Cash on delivery: <strong>₹{order.total} paid</strong>{order.cashCollectedAt ? ` on ${new Date(order.cashCollectedAt).toLocaleDateString('en-IN')}` : ''}. Thank you!</p>
+                    ) : null
                   )}
                   {order.estimatedDelivery && order.status !== 'DELIVERED' && (
                     <p className="text-sm text-gray-400">Estimated delivery: {new Date(order.estimatedDelivery).toLocaleDateString('en-IN')}</p>

@@ -21,7 +21,7 @@ export default function TermsPage() {
         },
         {
           heading: "Orders and payment",
-          paragraphs: ["An order is confirmed only after successful payment through our payment provider, Razorpay, and our acceptance of the order. We may refuse or cancel an order, with a full refund, if a product is out of stock, pricing or product information was incorrect, payment is not authorised, or we suspect fraud or misuse."],
+          paragraphs: ["Courier orders are confirmed only after successful online payment through our payment provider, Razorpay, and our acceptance of the order. For local delivery orders, you may instead choose cash on delivery and pay the full order amount in cash when your order is delivered; there is no extra COD fee. We may refuse or cancel an order, with a full refund of any amount paid, if a product is out of stock, pricing or product information was incorrect, payment is not authorised or cash is not paid on delivery, or we suspect fraud or misuse."],
         },
         {
           heading: "Delivery, returns, and refunds",

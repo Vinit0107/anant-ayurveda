@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => null)) as { orderId?: unknown } | null;
     const orderId = typeof body?.orderId === 'string' ? body.orderId : '';
     const order = await prisma.order.findFirst({ where: { id: orderId, userId: user.id } });
-    if (!order || order.status !== 'PAYMENT_PENDING') {
+    if (!order || order.status !== 'PAYMENT_PENDING' || order.paymentMethod !== 'RAZORPAY') {
       return NextResponse.json({ error: 'Order not found or already processed.' }, { status: 400 });
     }
     const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });

@@ -72,7 +72,9 @@ model Order {
   user              User        @relation(fields: [userId], references: [id])
   status            String      @default("PAYMENT_PENDING")
   paymentStatus     String      @default("PENDING")
-  paymentMethod     String      @default("RAZORPAY")
+  paymentMethod     String      @default("RAZORPAY") // RAZORPAY, COD (local delivery only)
+  amountDue         Float       @default(0) // cash still to collect on COD orders
+  cashCollectedAt   DateTime?
   razorpayOrderId   String?
   razorpayPaymentId String?
   total             Float

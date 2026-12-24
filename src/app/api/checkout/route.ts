@@ -10,7 +10,8 @@ function clean(v: unknown, max: number): string {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
 
-/** Create a PAYMENT_PENDING order with server-side pricing. Payment is taken next via Razorpay. */
+/** Create an order with server-side pricing. Razorpay orders start PAYMENT_PENDING;
+ * COD is allowed for LOCAL delivery only and starts ORDER_PLACED / COD_PENDING. */
 export async function POST(req: Request) {
   const originError = checkOrigin(req);
   if (originError) return originError;
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   if (user instanceof NextResponse) return user;
   try {
     const body = (await req.json().catch(() => null)) as {
-      items?: unknown; shippingAddress?: Shipping; deliveryMethod?: unknown;
+      items?: unknown; shippingAddress?: Shipping; deliveryMethod?: unknown; paymentMethod?: unknown;
     } | null;
     if (!body) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     const priced = priceCart(body.items);
@@ -31,6 +32,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Enter a complete delivery address, 6-digit PIN code and phone number.' }, { status: 400 });
     }
     const deliveryMethod = body.deliveryMethod === 'LOCAL' ? 'LOCAL' : 'COURIER';
+    const paymentMethod = body.paymentMethod === 'COD' ? 'COD' : 'RAZORPAY';
+    if (paymentMethod === 'COD' && deliveryMethod !== 'LOCAL') {
+      return NextResponse.json({ error: 'Cash on delivery is available for local delivery only. Please pay online for courier delivery.' }, { status: 400 });
+    }
+    const isCod = paymentMethod === 'COD';
 
     // Ensure catalog products exist for the OrderItem relation.
     for (const item of priced.items) {
@@ -44,16 +50,17 @@ export async function POST(req: Request) {
       data: {
         userId: user.id,
         total: priced.total,
-        status: 'PAYMENT_PENDING',
-        paymentStatus: 'PENDING',
-        paymentMethod: 'RAZORPAY',
+        status: isCod ? 'ORDER_PLACED' : 'PAYMENT_PENDING',
+        paymentStatus: isCod ? 'COD_PENDING' : 'PENDING',
+        paymentMethod,
+        amountDue: isCod ? priced.total : 0,
         deliveryMethod,
         address, city, state, zipCode, phone,
-        statusHistory: appendHistory([], 'PAYMENT_PENDING'),
+        statusHistory: appendHistory([], isCod ? 'ORDER_PLACED' : 'PAYMENT_PENDING', isCod ? `Cash on delivery: ₹${priced.total} to pay on delivery.` : undefined),
         items: { create: priced.items.map((i) => ({ productId: i.productId, quantity: i.quantity, price: i.price, size: i.size })) },
       },
     });
-    return NextResponse.json({ orderId: order.id, total: order.total }, { status: 201 });
+    return NextResponse.json({ orderId: order.id, total: order.total, paymentMethod: order.paymentMethod, status: order.status, amountDue: order.amountDue }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Checkout failed. Please try again.' }, { status: 500 });
   }

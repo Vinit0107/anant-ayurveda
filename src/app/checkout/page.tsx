@@ -50,6 +50,7 @@ export default function CheckoutPage() {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState<'LOCAL' | 'COURIER'>('COURIER');
+  const [paymentMethod, setPaymentMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
   const [checkoutError, setCheckoutError] = useState('');
 
   useEffect(() => {
@@ -79,11 +80,18 @@ export default function CheckoutPage() {
           items: items.map((i) => ({ id: i.id, size: i.size, quantity: i.quantity })),
           shippingAddress: formData,
           deliveryMethod,
+          paymentMethod,
         }),
       });
       const created = await createRes.json().catch(() => ({})) as { orderId?: string; total?: number; error?: string };
       if (!createRes.ok || !created.orderId) throw new Error(created.error || 'Failed to start checkout');
       pendingOrderId = created.orderId;
+
+      if (paymentMethod === 'COD') {
+        clearCart();
+        router.push('/orders');
+        return;
+      }
 
       // 2. Create Razorpay order for that pending order.
       const res = await fetch('/api/checkout/razorpay', {
@@ -193,7 +201,7 @@ export default function CheckoutPage() {
                     <button type="button" onClick={() => setDeliveryMethod('LOCAL')} className={`rounded-lg border p-3 text-left text-sm ${deliveryMethod === 'LOCAL' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
                       <strong className="block">Local delivery</strong><span className="text-gray-400">Delivered by us in Bhavnagar area</span>
                     </button>
-                    <button type="button" onClick={() => setDeliveryMethod('COURIER')} className={`rounded-lg border p-3 text-left text-sm ${deliveryMethod === 'COURIER' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
+                    <button type="button" onClick={() => { setDeliveryMethod('COURIER'); setPaymentMethod('RAZORPAY'); }} className={`rounded-lg border p-3 text-left text-sm ${deliveryMethod === 'COURIER' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
                       <strong className="block">Courier</strong><span className="text-gray-400">Shipped anywhere in India, free</span>
                     </button>
                   </div>
@@ -206,7 +214,15 @@ export default function CheckoutPage() {
                 <span className="w-8 h-8 rounded-full bg-gray-600 text-white flex items-center justify-center text-sm font-bold">2</span>
                 Payment Method
               </h2>
-              <p className="text-gray-400 text-sm">Pay securely online via Razorpay (UPI, cards, netbanking, wallets). Cash on delivery is not available. Free shipping on all orders.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button type="button" onClick={() => setPaymentMethod('RAZORPAY')} className={`rounded-lg border p-3 text-left text-sm ${paymentMethod === 'RAZORPAY' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
+                  <strong className="block">Pay online</strong><span className="text-gray-400">Razorpay — UPI, cards, netbanking, wallets</span>
+                </button>
+                <button type="button" disabled={deliveryMethod !== 'LOCAL'} onClick={() => setPaymentMethod('COD')} className={`rounded-lg border p-3 text-left text-sm disabled:opacity-40 disabled:cursor-not-allowed ${paymentMethod === 'COD' ? 'border-[#1B7A53] bg-[#1B7A53]/10' : 'border-white/10 bg-[#1A1A1A]'}`}>
+                  <strong className="block">Cash on delivery</strong><span className="text-gray-400">{deliveryMethod === 'LOCAL' ? `Pay ₹${getCartTotal()} in cash when we deliver` : 'Available for local delivery only'}</span>
+                </button>
+              </div>
+              <p className="text-gray-400 text-sm mt-4">Cash on delivery is available for local delivery only. Courier orders are paid online. Free shipping on all orders, no COD fee.</p>
             </div>
 
           </motion.div>
@@ -256,10 +272,10 @@ export default function CheckoutPage() {
                 disabled={isProcessing}
                 className="w-full mt-8 bg-[#1B7A53] text-white py-4 rounded-xl uppercase tracking-wider font-bold hover:bg-[#166040] transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
               >
-                {isProcessing ? 'Processing...' : 'Pay with Razorpay'}
+                {isProcessing ? 'Processing...' : paymentMethod === 'COD' ? `Place order — pay ₹${getCartTotal()} on delivery` : 'Pay with Razorpay'}
               </button>
               {checkoutError && <p role="alert" className="mt-4 rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-sm text-red-300">{checkoutError}</p>}
-              <p className="text-center text-xs text-gray-500 mt-4">Secured by Razorpay. 100% encrypted.</p>
+              <p className="text-center text-xs text-gray-500 mt-4">{paymentMethod === 'COD' ? 'Please keep the exact cash ready at delivery.' : 'Secured by Razorpay. 100% encrypted.'}</p>
             </div>
           </motion.div>
 

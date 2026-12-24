@@ -10,7 +10,7 @@ export async function GET() {
     const orders = await prisma.order.findMany({
       where: { userId: user.id },
       select: {
-        id: true, status: true, paymentStatus: true, deliveryMethod: true, total: true,
+        id: true, status: true, paymentStatus: true, paymentMethod: true, amountDue: true, cashCollectedAt: true, deliveryMethod: true, total: true,
         courier: true, trackingNumber: true, trackingUrl: true, deliveryNote: true,
         estimatedDelivery: true, deliveredAt: true, statusHistory: true,
         feedbackRating: true, feedbackComment: true, feedbackAt: true, createdAt: true,

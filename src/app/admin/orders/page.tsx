@@ -25,6 +25,9 @@ type AdminOrder = {
   deliveryNote?: string | null;
   deliveryMethod?: string;
   paymentStatus?: string;
+  paymentMethod?: string;
+  amountDue?: number;
+  cashCollectedAt?: string | null;
   estimatedDelivery?: string | null;
   feedbackRating?: number | null;
   feedbackComment?: string | null;
@@ -73,11 +76,12 @@ export default function AdminOrdersPage() {
       const deliveryNote = formData.get('deliveryNote');
       const deliveryMethod = formData.get('deliveryMethod');
       const estimatedDelivery = formData.get('estimatedDelivery');
+      const markCashCollected = formData.get('markCashCollected') === 'on';
 
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, courier, trackingNumber, trackingUrl, deliveryNote, deliveryMethod, estimatedDelivery }),
+        body: JSON.stringify({ status, courier, trackingNumber, trackingUrl, deliveryNote, deliveryMethod, estimatedDelivery, markCashCollected }),
       });
 
       if (res.ok) {
@@ -148,6 +152,19 @@ export default function AdminOrdersPage() {
                       ))}
                     </ul>
                     <p className="font-bold text-[#1B7A53] mt-3">Total: ₹{order.total}</p>
+                    {order.paymentMethod === 'COD' ? (
+                      order.paymentStatus === 'COD_PENDING' ? (
+                        <p className={`mt-2 rounded-lg border p-3 text-sm font-semibold ${order.status === 'DELIVERED' ? 'border-red-500/50 bg-red-500/10 text-red-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'}`}>
+                          COD — ₹{order.amountDue ?? order.total} cash to collect{order.status === 'DELIVERED' ? ' (DELIVERED BUT UNPAID)' : ' on delivery'}
+                        </p>
+                      ) : order.paymentStatus === 'PAID' ? (
+                        <p className="mt-2 text-sm text-gray-300">COD — cash collected{order.cashCollectedAt ? ` on ${new Date(order.cashCollectedAt).toLocaleDateString('en-IN')}` : ''} ✓</p>
+                      ) : (
+                        <p className="mt-2 text-sm text-gray-400">COD — {order.paymentStatus}</p>
+                      )
+                    ) : (
+                      <p className="mt-2 text-sm text-gray-400">Online payment (Razorpay): {order.paymentStatus}</p>
+                    )}
                   </div>
                 </div>
 
@@ -197,6 +214,12 @@ export default function AdminOrdersPage() {
                       <label className="block text-xs font-medium text-gray-400 mb-1">Delivery Note for Customer (optional)</label>
                       <input type="text" name="deliveryNote" defaultValue={order.deliveryNote || ''} placeholder="e.g. Out for delivery today evening" maxLength={300} className="w-full bg-[#111111] border border-white/10 rounded-lg p-2.5 text-sm text-white" />
                     </div>
+                    {order.paymentMethod === 'COD' && order.paymentStatus === 'COD_PENDING' && (
+                      <label className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+                        <input type="checkbox" name="markCashCollected" className="mt-0.5 h-4 w-4 accent-[#1B7A53]" />
+                        <span><strong>Cash collected (₹{order.amountDue ?? order.total})</strong><br />Required to mark this COD order Delivered. Audit-logged.</span>
+                      </label>
+                    )}
                     {order.feedbackRating && (
                       <p className="text-sm text-gray-300">Customer feedback: {'★'.repeat(order.feedbackRating)}{order.feedbackComment ? ` — ${order.feedbackComment}` : ''}</p>
                     )}
